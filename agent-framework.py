@@ -1,4 +1,5 @@
 import asyncio
+import os
 from dotenv import load_dotenv
 from agent_framework.foundry import FoundryChatClient
 # local dev - reuses `az login`
@@ -22,9 +23,8 @@ async def main():
         client=client,
         name="ExpenseClaimAgent",
         instructions="You are an AI assistant for expense claim submission...",
-        tools=[submit_claim],
+        tools=[],
     )
 
- 
 if __name__ == "__main__":
     asyncio.run(main())
