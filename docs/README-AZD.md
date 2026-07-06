@@ -1,3 +1,5 @@
+Basic Deployment Info
+
 # Basic Hosted Agent (Responses Protocol)
 
 A minimal [Agent Framework](https://github.com/microsoft/agent-framework) agent hosted on Microsoft Foundry using the **Responses protocol**. This sample demonstrates basic request/response interaction and multi-turn conversations.
