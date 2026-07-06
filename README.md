@@ -85,6 +85,20 @@ MODEL_DEPLOYMENT_NAME=gpt-4o-mini
 python .\agent-framework.py
 ```
 
+Einzelnen Testprompt senden:
+
+```powershell
+python .\agent-framework.py "Erklaere mir kurz, was ein Router ist."
+```
+
+Interaktive Session starten:
+
+```powershell
+python .\agent-framework.py --interactive
+```
+
+Die Session kann mit `exit` oder `quit` beendet werden.
+
 ## Entwicklerhinweise
 
 ### Neue Pakete immer nachziehen

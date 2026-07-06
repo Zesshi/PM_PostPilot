@@ -57,9 +57,41 @@ async def run_once(user_prompt: str) -> None:
     print((response.text or "").strip())
 
 
+async def run_interactive() -> None:
+    agent = build_agent()
+    session = agent.create_session()
+
+    print("Interactive mode started. Type 'exit' or 'quit' to stop.\n")
+
+    while True:
+        user_prompt = input("You> ").strip()
+        if not user_prompt:
+            continue
+        if user_prompt.lower() in {"exit", "quit"}:
+            print("Session ended.")
+            return
+
+        try:
+            response = await agent.run(user_prompt, session=session)
+        except ChatClientException as exc:
+            raise RuntimeError(
+                "Foundry request failed. Check az login, PROJECT_ENDPOINT, "
+                "MODEL_DEPLOYMENT_NAME, and your access to the Foundry project."
+            ) from exc
+
+        print("\nAgent>\n")
+        print((response.text or "").strip())
+        print()
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run the PostPilot test agent against Microsoft Foundry."
+    )
+    parser.add_argument(
+        "--interactive",
+        action="store_true",
+        help="Start an interactive chat session with the agent.",
     )
     parser.add_argument(
         "prompt",
@@ -73,7 +105,10 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     load_dotenv()
     args = parse_args()
-    asyncio.run(run_once(args.prompt))
+    if args.interactive:
+        asyncio.run(run_interactive())
+    else:
+        asyncio.run(run_once(args.prompt))
 
 
 if __name__ == "__main__":
