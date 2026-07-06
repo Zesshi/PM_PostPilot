@@ -13,6 +13,22 @@ from azure.search.documents import SearchClient
 DEFAULT_INDEX_NAME = "postpilot-learning-materials"
 
 
+def _read_env(name: str, default: str | None = None) -> str | None:
+    value = os.getenv(name)
+    if value is None:
+        return default
+
+    value = value.strip()
+    if not value:
+        return default
+    if value.startswith("${") and value.endswith("}"):
+        return default
+    if value.startswith("<") and value.endswith(">"):
+        return default
+
+    return value
+
+
 @dataclass(frozen=True)
 class RetrievalProfile:
     name: str
@@ -73,22 +89,21 @@ class SearchConfig:
 
     @classmethod
     def from_env(cls) -> "SearchConfig":
-        endpoint = os.getenv("POSTPILOT_SEARCH_ENDPOINT", "").strip()
+        endpoint = _read_env("POSTPILOT_SEARCH_ENDPOINT", "") or ""
         return cls(
             endpoint=endpoint,
-            api_key=os.getenv("POSTPILOT_SEARCH_API_KEY", "").strip() or None,
-            index_name=os.getenv("POSTPILOT_SEARCH_INDEX_NAME", DEFAULT_INDEX_NAME).strip() or DEFAULT_INDEX_NAME,
-            azure_files_share_name=os.getenv("POSTPILOT_AZURE_FILES_SHARE_NAME", "").strip() or None,
-            content_type_field=os.getenv("POSTPILOT_SEARCH_CONTENT_TYPE_FIELD", "content_type").strip()
-            or "content_type",
-            content_field=os.getenv("POSTPILOT_SEARCH_CONTENT_FIELD", "chunk").strip() or "chunk",
-            title_field=os.getenv("POSTPILOT_SEARCH_TITLE_FIELD", "title").strip() or "title",
-            source_field=os.getenv("POSTPILOT_SEARCH_SOURCE_FIELD", "storage_path").strip() or "storage_path",
-            slide_field=os.getenv("POSTPILOT_SEARCH_SLIDE_FIELD", "").strip() or None,
-            heading_field=os.getenv("POSTPILOT_SEARCH_HEADING_FIELD", "").strip() or None,
-            semantic_configuration_name=os.getenv("POSTPILOT_SEARCH_SEMANTIC_CONFIGURATION_NAME", "").strip() or None,
-            filter_mode=os.getenv("POSTPILOT_SEARCH_FILTER_MODE", "searchable_path").strip() or "searchable_path",
-            use_select=os.getenv("POSTPILOT_SEARCH_USE_SELECT", "").strip().lower() in {"1", "true", "yes"},
+            api_key=_read_env("POSTPILOT_SEARCH_API_KEY"),
+            index_name=_read_env("POSTPILOT_SEARCH_INDEX_NAME", DEFAULT_INDEX_NAME) or DEFAULT_INDEX_NAME,
+            azure_files_share_name=_read_env("POSTPILOT_AZURE_FILES_SHARE_NAME"),
+            content_type_field=_read_env("POSTPILOT_SEARCH_CONTENT_TYPE_FIELD", "content_type") or "content_type",
+            content_field=_read_env("POSTPILOT_SEARCH_CONTENT_FIELD", "chunk") or "chunk",
+            title_field=_read_env("POSTPILOT_SEARCH_TITLE_FIELD", "title") or "title",
+            source_field=_read_env("POSTPILOT_SEARCH_SOURCE_FIELD", "storage_path") or "storage_path",
+            slide_field=_read_env("POSTPILOT_SEARCH_SLIDE_FIELD"),
+            heading_field=_read_env("POSTPILOT_SEARCH_HEADING_FIELD"),
+            semantic_configuration_name=_read_env("POSTPILOT_SEARCH_SEMANTIC_CONFIGURATION_NAME"),
+            filter_mode=_read_env("POSTPILOT_SEARCH_FILTER_MODE", "searchable_path") or "searchable_path",
+            use_select=(_read_env("POSTPILOT_SEARCH_USE_SELECT", "") or "").lower() in {"1", "true", "yes"},
         )
 
 
@@ -218,6 +233,7 @@ def search_learning_materials(query: str, profile: RetrievalProfile, top: int = 
                 "profile": profile.name,
                 "filter": filter_expression,
                 "filter_mode": config.filter_mode,
+                "auth_mode": "api_key" if config.api_key else "default_azure_credential",
             },
             ensure_ascii=True,
             indent=2,

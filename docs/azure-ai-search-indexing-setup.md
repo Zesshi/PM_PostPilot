@@ -275,6 +275,38 @@ Kein API Key. Stattdessen Managed Identity oder lokaler User mit Search Index Da
 
 Wenn `POSTPILOT_SEARCH_API_KEY` gesetzt ist, nutzt PostPilot diesen Key. Sonst nutzt PostPilot `DefaultAzureCredential`.
 
+### Troubleshooting: API Key passt nicht
+
+Fehlerbild:
+
+```text
+The given API key doesn't match service's internal, primary or secondary keys.
+```
+
+Typische Ursachen:
+
+- Der Key stammt nicht vom Search Service `dev-postpilot-search-service01`.
+- Es wurde versehentlich ein Foundry-/Azure-OpenAI-Key statt eines Azure-AI-Search-Keys eingetragen.
+- `POSTPILOT_SEARCH_ENDPOINT` zeigt auf einen anderen Search Service als der Key.
+- In der Hosted-Agent-Umgebung wurde ein Platzhalter oder alter Wert fuer `POSTPILOT_SEARCH_API_KEY` deployt.
+
+Fix fuer MVP/lokal:
+
+1. Azure Portal -> Azure AI Search Service -> `Keys`.
+2. Einen Query Key oder Admin Key von genau diesem Search Service kopieren.
+3. In `.env` bzw. Agent Environment setzen:
+
+```env
+POSTPILOT_SEARCH_ENDPOINT=https://dev-postpilot-search-service01.search.windows.net
+POSTPILOT_SEARCH_API_KEY=<key-von-dev-postpilot-search-service01>
+```
+
+Fix fuer Produktion:
+
+1. `POSTPILOT_SEARCH_API_KEY` entfernen oder leer lassen.
+2. Dem Hosted Agent bzw. seiner Managed Identity auf dem Search Service die Rolle `Search Index Data Reader` geben.
+3. PostPilot nutzt dann `DefaultAzureCredential` statt API Key.
+
 ## Offener Punkt
 
 Der aktuelle MVP nutzt einen gemeinsamen Index. Falls PostPilot spaeter strenger zwischen Theorie und Arbeitsauftraegen unterscheiden soll, gibt es zwei saubere Optionen:
