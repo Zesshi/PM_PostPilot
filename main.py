@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 
+from agent_framework import WorkflowAgent
 from agent_framework.foundry import FoundryChatClient
 from agent_framework_foundry_hosting import ResponsesHostServer
 from azure.identity import DefaultAzureCredential
@@ -23,7 +24,13 @@ def main():
 
     workflow = build_postpilot_group_chat(client)
 
-    server = ResponsesHostServer(workflow)
+    agent = WorkflowAgent(
+        workflow,
+        name="postpilot-group-chat",
+        description="Hosted wrapper for the PostPilot group chat workflow.",
+    )
+
+    server = ResponsesHostServer(agent)
     server.run()
 
 
