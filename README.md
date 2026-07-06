@@ -69,15 +69,54 @@ Copy-Item .env.example .env
 
 Aktuell werden diese Variablen verwendet:
 
-- `PROJECT_ENDPOINT`
-- `MODEL_DEPLOYMENT_NAME`
+- `FOUNDRY_PROJECT_ENDPOINT`
+- `AZURE_AI_MODEL_DEPLOYMENT_NAME`
+- `POSTPILOT_AZURE_FILES_SHARE_NAME`
+- `POSTPILOT_SEARCH_ENDPOINT`
+- `POSTPILOT_SEARCH_INDEX_NAME`
+- `POSTPILOT_SEARCH_API_KEY` optional fuer MVP/lokale Tests
+- `POSTPILOT_SEARCH_CONTENT_FIELD`
+- `POSTPILOT_SEARCH_TITLE_FIELD`
+- `POSTPILOT_SEARCH_SOURCE_FIELD`
+- `POSTPILOT_SEARCH_CONTENT_TYPE_FIELD`
+- `POSTPILOT_SEARCH_FILTER_MODE`
 
 Beispiel:
 
 ```env
-PROJECT_ENDPOINT=https://<your-project>.services.ai.azure.com
-MODEL_DEPLOYMENT_NAME=gpt-4o-mini
+FOUNDRY_PROJECT_ENDPOINT=https://<foundry-resource>.services.ai.azure.com/api/projects/<project-name>
+AZURE_AI_MODEL_DEPLOYMENT_NAME=gpt-4.1-mini
+POSTPILOT_AZURE_FILES_SHARE_NAME=<azure-files-share-name>
+POSTPILOT_SEARCH_ENDPOINT=https://<search-service>.search.windows.net
+POSTPILOT_SEARCH_INDEX_NAME=postpilot-learning-materials
+# POSTPILOT_SEARCH_API_KEY=<query-or-admin-key>
+POSTPILOT_SEARCH_CONTENT_FIELD=chunk
+POSTPILOT_SEARCH_TITLE_FIELD=title
+POSTPILOT_SEARCH_SOURCE_FIELD=storage_path
+POSTPILOT_SEARCH_CONTENT_TYPE_FIELD=content_type
+POSTPILOT_SEARCH_FILTER_MODE=searchable_path
+POSTPILOT_SEARCH_USE_SELECT=false
 ```
+
+### Knowledge-Anbindung
+
+`study-expert-theory` und `study-expert-assignments` verwenden dieselbe Retrieval-Schiene:
+
+- Azure Files SMB Share als Rohdatenquelle fuer Unterrichtsmaterialien
+- Azure AI Search Index als Laufzeit-Suchschicht
+- gemeinsames Python Function Tool in `document_retrieval.py`
+- gemeinsame Skill-Regeln in `assets/skills/source-grounded-document-expert/SKILL.md`
+
+Der Azure-Portal-Wizard erzeugt fuer den gemeinsamen Index typischerweise diese Felder. Standardmaessig erwartet PostPilot:
+
+- `chunk`: Chunk-Text
+- `title`: Quelldatei
+- `storage_path`: Pfad oder URL zur Quelle
+- `content_type`: MIME-Type der Quelle
+- `slide_number`: Foliennummer, falls vorhanden
+- `heading`: Abschnitt/Ueberschrift, falls vorhanden
+
+Die Trennung zwischen `study-expert-theory` und `study-expert-assignments` passiert im MVP ueber `storage_path`: PPTX/PPT fuer Theorie, DOCX/DOC fuer Auftraege. Wenn euer Search-Index andere Feldnamen verwendet, koennen diese ueber die optionalen `POSTPILOT_SEARCH_*_FIELD` Variablen aus `.env.example` ueberschrieben werden.
 
 ## Projekt starten
 

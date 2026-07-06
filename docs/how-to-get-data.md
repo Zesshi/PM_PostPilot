@@ -52,3 +52,25 @@ Orchestrator-Agent
 ```
 
 Für PostPilot ist das didaktisch auch genau richtig: Der Agent “weiss” nicht frei aus dem SMB Share, sondern fragt eine zitierfähige Wissensschicht ab.
+
+# Data ingestion pipeline
+
+## Azure AI Search (AZ resource)
+
+Create this resource,
+under "imprt data", connect the azure file share and
+
+- select RAG as the method for ingestion
+- Parsing mode: Default
+- configure RBAC Access via Managed Identity, if you have time
+
+Dann:
+
+- Vectorize images: nicht anhaken
+- Extract text from images: nicht anhaken
+
+- Enable semantic ranker: anhaken lassen
+
+  > Das ist gut für RAG, weil nicht nur reine Keyword-Treffer, sondern semantisch passendere Stellen höher gerankt werden.
+
+- Schedule indexing: für den ersten Test Once lassen.
