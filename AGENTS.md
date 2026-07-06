@@ -36,7 +36,6 @@ Das System arbeitet dokumentenzentriert und soll Fachwissen nicht frei erfinden.
 
 - `*.pptx`: Theorie-Inputs und Praesentationen
 - `*.docx`: Arbeitsauftraege, Uebungen, Meilensteine, Bewertungskriterien
-- `*.pdf`: Vertiefende Skripte, Fachliteratur, technische Referenzen
 - Didaktische Leitlinien: Methoden, Coaching-Muster, paedagogische Guardrails
 
 ## Bereitstellung der BA-Daten
@@ -56,7 +55,7 @@ graph TD
     U["Lernende"] --> O["study-orchestrator<br/>PostPilot"]
     O --> T["study-expert-theory<br/>PPTX"]
     O --> A["study-expert-assignments<br/>DOCX"]
-    O --> K["study-expert-knowledge<br/>PDF"]
+    O --> K["study-expert-knowledge<br/>"]
     O --> C["study-expert-coach<br/>Didaktik"]
     T --> O
     A --> O
@@ -100,7 +99,7 @@ graph TD
 
 ### `study-expert-knowledge`
 
-- Quelle: Vertiefende Fachunterlagen (`*.pdf`)
+- Quelle: Vertiefende Fachunterlagen ()
 - Liefert:
   - technische Tiefeninformationen
   - Engineering-Kontext
