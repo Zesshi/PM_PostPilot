@@ -29,13 +29,21 @@ Search Service:
 dev-postpilot-search-service01
 ```
 
-Import-Flow:
+Empfohlener MVP-Import-Flow:
 
 ```text
-Import data -> RAG
+Import data -> Keyword search
 ```
 
-Nicht `Keyword search` waehlen, weil PostPilot quellenbasiertes RAG braucht. `Multimodal RAG` ist fuer den MVP nicht noetig, solange die wichtigsten Inhalte als normaler Text in DOCX/PPTX vorliegen.
+Der aktuelle PostPilot-Code verwendet normale Azure-AI-Search-Textsuche ueber `search_text`. Dafuer ist im MVP kein Vektorfeld noetig.
+
+Nicht `RAG` waehlen, solange kein Embedding-Deployment fuer Text-Vektorisierung konfiguriert ist. Der RAG-Wizard erzeugt automatisch ein Feld wie `text_vector`. Dieses Vektorfeld muss gemaess Microsoft-Doku Dimensionen und ein Vector-Search-Profil haben. Wenn der Wizard kein passendes Embedding-Modell/Dims verdrahtet, bricht die Indexerstellung mit Fehlern wie diesem ab:
+
+```text
+InvalidField: The vector field 'text_vector' must have the property 'dimensions' set.
+```
+
+`Multimodal RAG` ist fuer den MVP ebenfalls nicht noetig, solange die wichtigsten Inhalte als normaler Text in DOCX/PPTX vorliegen.
 
 ## Datenquelle
 
@@ -75,9 +83,26 @@ Authenticate using managed identity: optional
 
 Fuer Produktion bevorzugt Managed Identity + RBAC. Fuer den ersten MVP kann die Portal-Verbindung einfacher sein.
 
-## Image-Optionen
+## RAG- und Image-Optionen
 
-Nicht aktiviert:
+Wenn im Portal trotzdem der RAG-Wizard verwendet wird, dann muss in `Vectorize your text` ein Embedding-Modell ausgewaehlt werden, z.B. `text-embedding-3-small`. Das erzeugte Vektorfeld braucht dann passende Dimensionen:
+
+```text
+text-embedding-3-small: 1536
+text-embedding-3-large: 3072
+```
+
+Wichtig: Wenn das Embedding-Modell im Microsoft Foundry-Projekt deployt wurde, im Wizard bei `Vectorize your text` **Microsoft Foundry** als Provider auswaehlen, nicht `Azure OpenAI`.
+
+Sonst findet der Wizard unter Umstaenden kein Embedding-Modell in der Subscription und erzeugt spaeter ein kaputtes oder unvollstaendiges `text_vector`-Feld. Typischer Folgefehler:
+
+```text
+InvalidField: The vector field 'text_vector' must have the property 'dimensions' set.
+```
+
+Fuer den MVP ohne Vector Search: RAG-Wizard abbrechen und mit `Keyword search` neu starten.
+
+Image-Optionen nicht aktivieren:
 
 ```text
 Vectorize images: off
@@ -102,18 +127,16 @@ Schedule fuer den ersten Test:
 Schedule indexing: Once
 ```
 
-Nach erfolgreichem Test kann ein regelmaessiger Schedule konfiguriert werden, z.B. taeglich oder stuendlich.
+Nach erfolgreichem Test kann ein regelmaessiger Schedule konfiguriert werden, z.B. taeglich oder stuendlich. Hier kommt es wirklich drauf an, ob die Daten inkrementell dazukommen (hochgeladen werden von den Coaches), oder ob wir bereits von Anfang an das ganze BA-Jahr einlsesen dürfen (deutlich effizienter und einfacher)
 
 ## Field Definitions
 
-Die automatisch erzeugten Basisfelder bleiben bestehen:
+Die automatisch erzeugten Basisfelder sollen fuer den MVP ungefaehr so aussehen:
 
 ```text
-<auto generated>       -> chunk_id     Edm.String
-<auto generated>       -> parent_id    Edm.String
-content                -> chunk        Edm.String
-metadata_storage_name  -> title        Edm.String
-content                -> text_vector  Collection(Edm.Single)
+<auto generated>       -> chunk_id   Edm.String
+content                -> chunk      Edm.String
+metadata_storage_name  -> title      Edm.String
 ```
 
 Zusaetzlich wurden diese Felder hinzugefuegt:
@@ -124,6 +147,8 @@ metadata_storage_path  -> source_path   Edm.String
 ```
 
 `source_path` ist wichtig fuer Quellenangaben. `content_type` kann spaeter helfen, Word- und PowerPoint-Dateien auseinanderzuhalten.
+
+Ein Feld `text_vector` ist im MVP nicht erforderlich, weil der aktuelle PostPilot-Code keine Vector Query ausfuehrt.
 
 Falls im Portal verfuegbar, fuer `content_type` und `source_path` aktivieren:
 
