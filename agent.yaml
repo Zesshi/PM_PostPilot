@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/microsoft/AgentSchema/refs/heads/main/schemas/v1.0/ContainerAgent.yaml
 
-name: dev-postpilot-2
+name: dev-postpilot-3-535b35
 kind: hosted
 protocols:
   - protocol: responses
