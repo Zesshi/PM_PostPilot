@@ -1,0 +1,211 @@
+# Azure AI Search Indexing Setup fuer BA-Unterlagen
+
+Diese Notiz dokumentiert die Azure-Portal-Konfiguration, mit der die BA-Unterrichtsunterlagen fuer PostPilot in Azure AI Search indexiert werden.
+
+## Ziel
+
+PostPilot soll Unterrichtsmaterialien nicht direkt aus dem Storage durchsuchen, sondern ueber eine suchbare RAG-Schicht:
+
+```text
+Storage mit BA-Unterlagen
+  -> Azure AI Search Indexer
+      -> Azure AI Search Index
+          -> PostPilot Retrieval Tool
+              -> study-expert-theory / study-expert-assignments
+```
+
+Die Experten bleiben fachlich getrennt:
+
+- `study-expert-theory`: Theorieinputs, normalerweise `*.pptx`
+- `study-expert-assignments`: Arbeitsauftraege, normalerweise `*.docx`
+
+Da PPTX- und DOCX-Dateien in der Praxis oft im selben Themenordner liegen, verwenden wir einen gemeinsamen Index und trennen spaeter ueber Dateiname, Pfad oder Content-Type.
+
+## Azure AI Search
+
+Search Service:
+
+```text
+dev-postpilot-search-service01
+```
+
+Import-Flow:
+
+```text
+Import data -> RAG
+```
+
+Nicht `Keyword search` waehlen, weil PostPilot quellenbasiertes RAG braucht. `Multimodal RAG` ist fuer den MVP nicht noetig, solange die wichtigsten Inhalte als normaler Text in DOCX/PPTX vorliegen.
+
+## Datenquelle
+
+Im Portal wurde im RAG-Import die Azure Data Lake Storage Gen2 / Blob-Quelle konfiguriert:
+
+```text
+Subscription:    sub-ai-track-vetschjo-01
+Storage account: devstudyagentstoacc01
+Blob container: dev-container-all-ba-material
+Blob folder:    BA_Unterlagen
+```
+
+Hinweis: Auch wenn fachlich von Azure Files / SMB Share gesprochen wird, ist fuer diesen Import-Flow entscheidend, wo die Dateien fuer Azure AI Search erreichbar liegen. Im aktuellen Portal-Setup ist das ein Blob/ADLS-Container.
+
+## Parsing
+
+Parsing-Konfiguration:
+
+```text
+Parsing mode: Default
+```
+
+Default ist fuer den MVP passend, weil Azure AI Search Office-Dokumente wie DOCX und PPTX selbst extrahieren kann.
+
+Nicht aktiviert:
+
+```text
+Enable document layout detection: off
+Enable deletion tracking: off fuer MVP
+```
+
+Managed Identity:
+
+```text
+Authenticate using managed identity: optional
+```
+
+Fuer Produktion bevorzugt Managed Identity + RBAC. Fuer den ersten MVP kann die Portal-Verbindung einfacher sein.
+
+## Image-Optionen
+
+Nicht aktiviert:
+
+```text
+Vectorize images: off
+Extract text from images: off
+```
+
+Diese Optionen erst aktivieren, wenn wichtige Inhalte nur als Screenshots, Diagramme oder Bilder in den Unterlagen vorkommen.
+
+## Ranking und Indexing Schedule
+
+Aktiviert:
+
+```text
+Enable semantic ranker: on
+```
+
+Das ist fuer RAG sinnvoll, weil Suchtreffer semantisch besser gerankt werden als bei reiner Keyword-Suche.
+
+Schedule fuer den ersten Test:
+
+```text
+Schedule indexing: Once
+```
+
+Nach erfolgreichem Test kann ein regelmaessiger Schedule konfiguriert werden, z.B. taeglich oder stuendlich.
+
+## Field Definitions
+
+Die automatisch erzeugten Basisfelder bleiben bestehen:
+
+```text
+<auto generated>       -> chunk_id     Edm.String
+<auto generated>       -> parent_id    Edm.String
+content                -> chunk        Edm.String
+metadata_storage_name  -> title        Edm.String
+content                -> text_vector  Collection(Edm.Single)
+```
+
+Zusaetzlich wurden diese Felder hinzugefuegt:
+
+```text
+metadata_content_type  -> content_type  Edm.String
+metadata_storage_path  -> source_path   Edm.String
+```
+
+`source_path` ist wichtig fuer Quellenangaben. `content_type` kann spaeter helfen, Word- und PowerPoint-Dateien auseinanderzuhalten.
+
+Falls im Portal verfuegbar, fuer `content_type` und `source_path` aktivieren:
+
+```text
+Retrievable: on
+Filterable:  on
+Searchable:  optional
+```
+
+## Empfohlener Indexname
+
+Fuer den gemeinsamen Index:
+
+```text
+postpilot-learning-materials
+```
+
+Der Index enthaelt gemischte Theorie- und Auftragsunterlagen. Die Trennung passiert zur Laufzeit im Retrieval Tool ueber Metadaten wie:
+
+```text
+title
+source_path
+content_type
+```
+
+## PostPilot Env-Konfiguration
+
+Passende Runtime-Konfiguration fuer `.env` bzw. Hosted-Agent-Environment:
+
+```env
+POSTPILOT_SEARCH_ENDPOINT=https://dev-postpilot-search-service01.search.windows.net
+POSTPILOT_SEARCH_INDEX_NAME=postpilot-learning-materials
+
+POSTPILOT_SEARCH_CONTENT_FIELD=chunk
+POSTPILOT_SEARCH_TITLE_FIELD=title
+POSTPILOT_SEARCH_SOURCE_FIELD=source_path
+
+# Optional, falls im Code spaeter explizit ueber Content-Type gefiltert wird:
+POSTPILOT_SEARCH_CONTENT_TYPE_FIELD=content_type
+```
+
+Wenn die Rohdaten weiterhin als Azure Files Share benannt werden sollen:
+
+```env
+POSTPILOT_AZURE_FILES_SHARE_NAME=<name-des-file-shares-oder-material-stores>
+```
+
+Diese Variable ist fuer PostPilot vor allem Dokumentation/Diagnose. Die Runtime-Abfrage geht ueber Azure AI Search.
+
+## Test nach dem Indexing
+
+Im Azure AI Search Service:
+
+```text
+Search explorer
+```
+
+Testbegriffe aus den Unterlagen suchen, z.B.:
+
+```json
+{
+  "search": "Router"
+}
+```
+
+Erwartung:
+
+- Treffer enthalten `chunk` mit Dokumenttext
+- Treffer enthalten `title`
+- Treffer enthalten `source_path`
+- idealerweise ist ueber `title`, `source_path` oder `content_type` erkennbar, ob es eine PPTX- oder DOCX-Quelle ist
+
+## Offener Punkt
+
+Der aktuelle MVP nutzt einen gemeinsamen Index. Falls PostPilot spaeter strenger zwischen Theorie und Arbeitsauftraegen unterscheiden soll, gibt es zwei saubere Optionen:
+
+1. Runtime-Filter ueber Dateiendung oder `content_type`
+2. Eigene Ingestion, die ein Feld `document_type` schreibt:
+
+```text
+document_type = theory
+document_type = assignment
+```
+
+Die zweite Variante ist langfristig robuster, aber fuer den MVP nicht zwingend noetig.
