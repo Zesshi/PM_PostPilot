@@ -134,29 +134,31 @@ Nach erfolgreichem Test kann ein regelmaessiger Schedule konfiguriert werden, z.
 Die automatisch erzeugten Basisfelder sollen fuer den MVP ungefaehr so aussehen:
 
 ```text
-<auto generated>       -> chunk_id   Edm.String
-content                -> chunk      Edm.String
-metadata_storage_name  -> title      Edm.String
+<auto generated>       -> chunk_id     Edm.String
+<auto generated>       -> parent_id    Edm.String
+content                -> chunk        Edm.String
+metadata_storage_name  -> title        Edm.String
+content                -> text_vector  Collection(Edm.Single), Dimension 1536
 ```
 
 Zusaetzlich wurden diese Felder hinzugefuegt:
 
 ```text
 metadata_content_type  -> content_type  Edm.String
-metadata_storage_path  -> source_path   Edm.String
+metadata_storage_path  -> storage_path  Edm.String
 ```
 
-`source_path` ist wichtig fuer Quellenangaben. `content_type` kann spaeter helfen, Word- und PowerPoint-Dateien auseinanderzuhalten.
+`storage_path` ist wichtig fuer Quellenangaben und fuer die Trennung von PPTX/DOCX. `content_type` kann spaeter helfen, Word- und PowerPoint-Dateien robuster auseinanderzuhalten.
 
-Ein Feld `text_vector` ist im MVP nicht erforderlich, weil der aktuelle PostPilot-Code keine Vector Query ausfuehrt.
-
-Falls im Portal verfuegbar, fuer `content_type` und `source_path` aktivieren:
+Falls im Portal verfuegbar, fuer `content_type` und `storage_path` aktivieren:
 
 ```text
 Retrievable: on
-Filterable:  on
+Filterable:  optional
 Searchable:  optional
 ```
+
+Im aktuellen Wizard-Schema sind `content_type` und `storage_path` mindestens `Searchable`. Das reicht fuer den MVP-Filter ueber `search.ismatch(...)`. Fuer saubere Quellen in Antworten sollten beide Felder zusaetzlich `Retrievable` sein.
 
 ## Empfohlener Indexname
 
@@ -184,10 +186,17 @@ POSTPILOT_SEARCH_INDEX_NAME=postpilot-learning-materials
 
 POSTPILOT_SEARCH_CONTENT_FIELD=chunk
 POSTPILOT_SEARCH_TITLE_FIELD=title
-POSTPILOT_SEARCH_SOURCE_FIELD=source_path
-
-# Optional, falls im Code spaeter explizit ueber Content-Type gefiltert wird:
+POSTPILOT_SEARCH_SOURCE_FIELD=storage_path
 POSTPILOT_SEARCH_CONTENT_TYPE_FIELD=content_type
+POSTPILOT_SEARCH_FILTER_MODE=searchable_path
+POSTPILOT_SEARCH_USE_SELECT=false
+
+# Optional fuer MVP/lokale Tests mit Search Query Key.
+# Fuer Produktion besser Managed Identity + RBAC verwenden.
+# POSTPILOT_SEARCH_API_KEY=<query-or-admin-key>
+
+# Optional, falls content_type im Index filterable ist:
+# POSTPILOT_SEARCH_FILTER_MODE=content_type
 ```
 
 Wenn die Rohdaten weiterhin als Azure Files Share benannt werden sollen:
@@ -218,8 +227,53 @@ Erwartung:
 
 - Treffer enthalten `chunk` mit Dokumenttext
 - Treffer enthalten `title`
-- Treffer enthalten `source_path`
-- idealerweise ist ueber `title`, `source_path` oder `content_type` erkennbar, ob es eine PPTX- oder DOCX-Quelle ist
+- Treffer enthalten `storage_path`
+- idealerweise ist ueber `title`, `storage_path` oder `content_type` erkennbar, ob es eine PPTX- oder DOCX-Quelle ist
+
+## Anschluss an PostPilot
+
+Die Experten sind im Code bereits mit je einem Retrieval Tool verbunden:
+
+```text
+study-expert-theory       -> search_theory_materials
+study-expert-assignments  -> search_assignment_materials
+```
+
+Beide Tools nutzen denselben Azure AI Search Index. Der Unterschied liegt im Scope:
+
+```text
+study-expert-theory       -> storage_path enthaelt pptx oder ppt
+study-expert-assignments  -> storage_path enthaelt docx oder doc
+```
+
+Fuer lokale Tests:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Dann in `.env` mindestens setzen:
+
+```env
+FOUNDRY_PROJECT_ENDPOINT=<foundry-project-endpoint>
+AZURE_AI_MODEL_DEPLOYMENT_NAME=<chat-model-deployment>
+POSTPILOT_SEARCH_ENDPOINT=https://dev-postpilot-search-service01.search.windows.net
+POSTPILOT_SEARCH_INDEX_NAME=postpilot-learning-materials
+POSTPILOT_SEARCH_SOURCE_FIELD=storage_path
+POSTPILOT_SEARCH_FILTER_MODE=searchable_path
+```
+
+Authentifizierung gegen Azure AI Search:
+
+```text
+Option A, MVP/lokal:
+POSTPILOT_SEARCH_API_KEY=<query-key>
+
+Option B, Produktion:
+Kein API Key. Stattdessen Managed Identity oder lokaler User mit Search Index Data Reader auf dem Search Service.
+```
+
+Wenn `POSTPILOT_SEARCH_API_KEY` gesetzt ist, nutzt PostPilot diesen Key. Sonst nutzt PostPilot `DefaultAzureCredential`.
 
 ## Offener Punkt
 

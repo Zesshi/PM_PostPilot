@@ -60,7 +60,7 @@ def build_expert_instructions(spec: dict[str, str]) -> str:
         + "\n\n"
         + "## DOCUMENT RETRIEVAL CONFIG\n"
         + f"- Verwende fuer deine Quellenrecherche das Tool `{profile.tool_name}`.\n"
-        + f"- Dieser Experte darf nur Dokumente mit `document_type={profile.document_type}` verwenden.\n"
+        + "- Dieser Experte darf nur die vom Tool zurueckgegebenen Dateitypen verwenden.\n"
         + "- Rufe das Tool auf, bevor du fachliche Inhalte beantwortest.\n"
     )
 
