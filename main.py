@@ -15,10 +15,19 @@ from orchestration import build_postpilot_group_chat
 load_dotenv(dotenv_path=Path(__file__).with_name(".env"))
 
 
+def required_env(*names: str) -> str:
+    for name in names:
+        value = os.environ.get(name)
+        if value and not value.startswith("${"):
+            return value
+    joined_names = ", ".join(names)
+    raise RuntimeError(f"Missing required environment variable. Expected one of: {joined_names}")
+
+
 def main():
     client = FoundryChatClient(
-        project_endpoint=os.environ["FOUNDRY_PROJECT_ENDPOINT"],
-        model=os.environ["AZURE_AI_MODEL_DEPLOYMENT_NAME"],
+        project_endpoint=required_env("FOUNDRY_PROJECT_ENDPOINT", "PROJECT_ENDPOINT"),
+        model=required_env("AZURE_AI_MODEL_DEPLOYMENT_NAME", "MODEL_DEPLOYMENT_NAME"),
         credential=DefaultAzureCredential(),
     )
 

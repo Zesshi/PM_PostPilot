@@ -1,13 +1,13 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/microsoft/AgentSchema/refs/heads/main/schemas/v1.0/ContainerAgent.yaml
 
-name: dev-postpilot
+name: dev-postpilot-4-1fb474
 kind: hosted
 protocols:
   - protocol: responses
     version: 2.0.0
 environment_variables:
   - name: AZURE_AI_MODEL_DEPLOYMENT_NAME
-    value: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
+    value: gpt-5
 description: >
   A basic Agent Framework agent hosted by Foundry.
 metadata:

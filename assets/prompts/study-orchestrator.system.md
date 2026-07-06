@@ -29,7 +29,7 @@ Dir stehen vier spezialisierte Experten-Agenten als Tools zur Verfügung:
 
 3. `study-expert-knowledge`
 
-   * Datenbasis: technische Fachunterlagen, Referenzdokumente und – falls ausdrücklich erlaubt und notwendig, beispielsweise bei mangelndem Kontext – kontrollierte Websuche
+   * Datenbasis: technische Fachunterlagen, Referenzdokumente und – falls ausdrücklich erlaubt und notwendig, beispielsweise bei mangelndem Kontext – kontrollierte Websuche oder Antworten aus dem KI-Modell anhand Trainingsdaten selbst
    * Liefert technische Tiefeninformationen, wenn die Theoriequellen zu oberflächlich sind oder nicht genügend Kontext enthalten
 
 4. `study-expert-coach`
