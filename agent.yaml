@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/microsoft/AgentSchema/refs/heads/main/schemas/v1.0/ContainerAgent.yaml
 
-name: dev-postpilot
+name: dev-postpilot-2
 kind: hosted
 protocols:
   - protocol: responses
@@ -8,6 +8,12 @@ protocols:
 environment_variables:
   - name: AZURE_AI_MODEL_DEPLOYMENT_NAME
     value: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
+  - name: POSTPILOT_AZURE_FILES_SHARE_NAME
+    value: ${POSTPILOT_AZURE_FILES_SHARE_NAME}
+  - name: POSTPILOT_SEARCH_ENDPOINT
+    value: ${POSTPILOT_SEARCH_ENDPOINT}
+  - name: POSTPILOT_SEARCH_INDEX_NAME
+    value: ${POSTPILOT_SEARCH_INDEX_NAME}
 description: >
   A basic Agent Framework agent hosted by Foundry.
 metadata:

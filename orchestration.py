@@ -4,8 +4,11 @@ from agent_framework import Agent
 from agent_framework.foundry import FoundryChatClient
 from agent_framework.orchestrations import GroupChatBuilder
 
+from document_retrieval import RETRIEVAL_PROFILES, make_learning_material_search_tool
+
 
 PROMPT_DIR = Path(__file__).parent / "assets" / "prompts"
+SKILL_DIR = Path(__file__).parent / "assets" / "skills"
 
 
 EXPERT_SPECS = [
@@ -13,11 +16,13 @@ EXPERT_SPECS = [
         "name": "study-expert-theory",
         "description": "Liefert Theorie-Erklaerungen aus den offiziellen PPTX-Unterlagen.",
         "prompt_file": "study-expert-theory.system.md",
+        "retrieval_profile": "theory",
     },
     {
         "name": "study-expert-assignments",
         "description": "Liefert Aufgabenstellungen, Meilensteine und Kriterien aus DOCX-Auftraegen.",
         "prompt_file": "study-expert-assignments.system.md",
+        "retrieval_profile": "assignments",
     },
     {
         "name": "study-expert-knowledge",
@@ -36,12 +41,44 @@ def load_prompt(file_name: str) -> str:
     return (PROMPT_DIR / file_name).read_text(encoding="utf-8").strip()
 
 
+def load_skill(skill_name: str) -> str:
+    return (SKILL_DIR / skill_name / "SKILL.md").read_text(encoding="utf-8").strip()
+
+
+def build_expert_instructions(spec: dict[str, str]) -> str:
+    instructions = load_prompt(spec["prompt_file"])
+    retrieval_profile_name = spec.get("retrieval_profile")
+
+    if not retrieval_profile_name:
+        return instructions
+
+    profile = RETRIEVAL_PROFILES[retrieval_profile_name]
+    return (
+        instructions
+        + "\n\n"
+        + load_skill("source-grounded-document-expert")
+        + "\n\n"
+        + "## DOCUMENT RETRIEVAL CONFIG\n"
+        + f"- Verwende fuer deine Quellenrecherche das Tool `{profile.tool_name}`.\n"
+        + f"- Dieser Experte darf nur Dokumente mit `document_type={profile.document_type}` verwenden.\n"
+        + "- Rufe das Tool auf, bevor du fachliche Inhalte beantwortest.\n"
+    )
+
+
 def build_expert(client: FoundryChatClient, spec: dict[str, str]) -> Agent:
+    retrieval_profile_name = spec.get("retrieval_profile")
+    tools = None
+
+    if retrieval_profile_name:
+        profile = RETRIEVAL_PROFILES[retrieval_profile_name]
+        tools = [make_learning_material_search_tool(profile)]
+
     return Agent(
         client=client,
         name=spec["name"],
         description=spec["description"],
-        instructions=load_prompt(spec["prompt_file"]),
+        instructions=build_expert_instructions(spec),
+        tools=tools,
         default_options={"store": False},
     )
 

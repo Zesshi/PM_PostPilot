@@ -69,15 +69,41 @@ Copy-Item .env.example .env
 
 Aktuell werden diese Variablen verwendet:
 
-- `PROJECT_ENDPOINT`
-- `MODEL_DEPLOYMENT_NAME`
+- `FOUNDRY_PROJECT_ENDPOINT`
+- `AZURE_AI_MODEL_DEPLOYMENT_NAME`
+- `POSTPILOT_AZURE_FILES_SHARE_NAME`
+- `POSTPILOT_SEARCH_ENDPOINT`
+- `POSTPILOT_SEARCH_INDEX_NAME`
 
 Beispiel:
 
 ```env
-PROJECT_ENDPOINT=https://<your-project>.services.ai.azure.com
-MODEL_DEPLOYMENT_NAME=gpt-4o-mini
+FOUNDRY_PROJECT_ENDPOINT=https://<foundry-resource>.services.ai.azure.com/api/projects/<project-name>
+AZURE_AI_MODEL_DEPLOYMENT_NAME=gpt-4.1-mini
+POSTPILOT_AZURE_FILES_SHARE_NAME=<azure-files-share-name>
+POSTPILOT_SEARCH_ENDPOINT=https://<search-service>.search.windows.net
+POSTPILOT_SEARCH_INDEX_NAME=postpilot-learning-materials
 ```
+
+### Knowledge-Anbindung
+
+`study-expert-theory` und `study-expert-assignments` verwenden dieselbe Retrieval-Schiene:
+
+- Azure Files SMB Share als Rohdatenquelle fuer Unterrichtsmaterialien
+- Azure AI Search Index als Laufzeit-Suchschicht
+- gemeinsames Python Function Tool in `document_retrieval.py`
+- gemeinsame Skill-Regeln in `assets/skills/source-grounded-document-expert/SKILL.md`
+
+Der Index sollte mindestens ein Feld fuer den Dokumenttyp enthalten. Standardmaessig erwartet PostPilot:
+
+- `document_type`: `theory` fuer PPTX/Theorieinputs, `assignment` fuer DOCX/Arbeitsauftraege
+- `content`: Chunk-Text
+- `file_name`: Quelldatei
+- `source_path`: Pfad oder URL zur Quelle
+- `slide_number`: Foliennummer, falls vorhanden
+- `heading`: Abschnitt/Ueberschrift, falls vorhanden
+
+Wenn euer Search-Index andere Feldnamen verwendet, koennen diese ueber die optionalen `POSTPILOT_SEARCH_*_FIELD` Variablen aus `.env.example` ueberschrieben werden.
 
 ## Projekt starten
 
