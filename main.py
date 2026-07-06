@@ -1,15 +1,17 @@
 # Copyright (c) Microsoft. All rights reserved.
 
 import os
+from pathlib import Path
 
-from agent_framework import Agent
 from agent_framework.foundry import FoundryChatClient
 from agent_framework_foundry_hosting import ResponsesHostServer
 from azure.identity import DefaultAzureCredential
 from dotenv import load_dotenv
 
+from orchestration import build_postpilot_group_chat
+
 # Load environment variables from .env file
-load_dotenv()
+load_dotenv(dotenv_path=Path(__file__).with_name(".env"))
 
 
 def main():
@@ -19,16 +21,9 @@ def main():
         credential=DefaultAzureCredential(),
     )
 
-    agent = Agent(
-        client=client,
-        instructions="You are a friendly assistant. Keep your answers brief.",
-        # History will be managed by the hosting infrastructure, thus there
-        # is no need to store history by the service. Learn more at:
-        # https://developers.openai.com/api/reference/resources/responses/methods/create
-        default_options={"store": False},
-    )
+    workflow = build_postpilot_group_chat(client)
 
-    server = ResponsesHostServer(agent)
+    server = ResponsesHostServer(workflow)
     server.run()
 
 
