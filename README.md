@@ -10,7 +10,7 @@ Dieses Repository ist momentan ein einfacher Prototyp. Ziel ist es, die Grundlag
 
 Aktuell vorhanden:
 
-- Python-Skript als Einstiegspunkt: `agent-framework.py`
+- Python-Skript als Einstiegspunkt: `main.py`
 - `.env.example` fuer die wichtigsten Umgebungsvariablen
 - `requirements.txt` fuer die lokale Installation aller benoetigten Pakete
 
@@ -53,7 +53,7 @@ pip install -r requirements.txt
 
 ### 4. Azure Login durchfuehren
 
-Lokal verwendet das Projekt aktuell `AzureCliCredential`. Deshalb muss vor dem Start ein gueltiger Azure-Login vorhanden sein:
+Lokal verwendet das Projekt `DefaultAzureCredential`. Fuer die Entwicklung reicht in der Regel ein gueltiger Azure-Login:
 
 ```powershell
 az login
@@ -85,7 +85,7 @@ Beispiel:
 
 ```env
 FOUNDRY_PROJECT_ENDPOINT=https://<foundry-resource>.services.ai.azure.com/api/projects/<project-name>
-AZURE_AI_MODEL_DEPLOYMENT_NAME=gpt-4.1-mini
+AZURE_AI_MODEL_DEPLOYMENT_NAME=<dein-foundry-deployment-name>
 POSTPILOT_AZURE_FILES_SHARE_NAME=<azure-files-share-name>
 POSTPILOT_SEARCH_ENDPOINT=https://<search-service>.search.windows.net
 POSTPILOT_SEARCH_INDEX_NAME=postpilot-learning-materials
@@ -120,23 +120,48 @@ Die Trennung zwischen `study-expert-theory` und `study-expert-assignments` passi
 
 ## Projekt starten
 
+### Lokaler Agent-Host
+
 ```powershell
-python .\agent-framework.py
+python .\main.py
 ```
+
+Der lokale Host startet einen Responses-kompatiblen Agent-Server. Prompt-Aenderungen in `assets/prompts/*.md` werden nach einem Neustart des Prozesses direkt wirksam, ohne dass du nach Foundry deployen musst.
 
 Einzelnen Testprompt senden:
 
 ```powershell
-python .\agent-framework.py "Erklaere mir kurz, was ein Router ist."
+python .\main.py
 ```
 
-Interaktive Session starten:
+Danach kannst du den Agenten lokal ueber den Agent Inspector oder ueber einen lokalen Invoke-Flow testen. Die schnellste Runde fuer Prompt-Tuning ist VS Code mit Foundry Toolkit.
+
+### Lokales Testen in VS Code
+
+Das Repo bringt bereits eine Debug-Konfiguration und Tasks fuer den lokalen Host mit:
+
+- `F5` startet den lokalen Agent auf `http://localhost:8088`
+- der Task haengt `debugpy` an `main.py`
+- der Agent Inspector wird ueber die vorhandenen VS-Code-Tasks geoeffnet
+
+Empfohlener Prompt-Loop:
+
+1. Prompt-Datei aendern
+2. laufenden Debug-Run stoppen
+3. `F5` erneut starten
+4. denselben Testprompt im Agent Inspector erneut senden
+
+### Alternative mit `azd`
 
 ```powershell
-python .\agent-framework.py --interactive
+azd ai agent run
 ```
 
-Die Session kann mit `exit` oder `quit` beendet werden.
+In einem zweiten Terminal:
+
+```powershell
+azd ai agent invoke --local "Erklaere mir kurz, was ein Router ist."
+```
 
 ## Entwicklerhinweise
 
@@ -163,7 +188,7 @@ Zur Einordnung fuer die naechsten Schritte:
 
 - Fuer Foundry-Projektendpunkte wird im neuen Setup `FoundryChatClient` verwendet.
 - Die Foundry-spezifischen Python-Komponenten liegen inzwischen im Paket `agent-framework-foundry`.
-- Lokale Entwicklung laeuft aktuell ueber `AzureCliCredential`, spaeter kann fuer produktive Umgebungen auf Managed Identity umgestellt werden.
+- Lokale Entwicklung laeuft aktuell ueber `DefaultAzureCredential`, spaeter kann fuer produktive Umgebungen auf Managed Identity umgestellt werden.
 
 ## Nuetzliche Referenzen
 
