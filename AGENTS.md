@@ -25,14 +25,16 @@ Lernende sollen:
 - sokratische und niveaugerechte Unterstuetzung erhalten
 - Begriffe schnell und verstaendlich erklaert bekommen
 - realistische Pruefungsvorbereitung aus den Unterlagen erhalten
-- nachvollziehbare Quellen zu jeder fachlichen Aussage sehen
+- nachvollziehbare Quellen sehen, wenn Antworten aus Kursunterlagen, Auftraegen oder externen Referenzen abgeleitet werden
 - Antworten in ihrer bevorzugten Sprache erhalten
 
 Der eigentliche Mehrwert ist nicht nur schnellere Antwortzeit, sondern mehr Zeit fuer vertieften Wissensaufbau.
 
+PostPilot soll primaer ein Lernhelfer sein, kein reiner Material-Suchbot. ICT-Campus-Unterlagen sind ein Qualitaets-Booster fuer Kurskontext, Pruefungsvorbereitung, Auftraege und Belege, aber keine harte Voraussetzung fuer jede einfache Grundlagenantwort. Der Agent soll Lernende nicht blockieren, wenn eine allgemeine Informatikfrage stabil und didaktisch sinnvoll direkt beantwortet werden kann.
+
 ## Daten- und Dokumentquellen
 
-Das System arbeitet dokumentenzentriert und soll Fachwissen nicht frei erfinden.
+Das System arbeitet dokumentenzentriert, wenn Kursbezug, Aufgabenbezug oder Belegpflicht relevant sind. Es soll keine Quellen vortaeuschen und nicht behaupten, eine Aussage stehe in den ICT-Campus-Unterlagen, wenn sie dort nicht belegt ist.
 
 - `*.pptx`: Theorie-Inputs und Praesentationen
 - `*.docx`: Arbeitsauftraege, Uebungen, Meilensteine, Bewertungskriterien
@@ -73,9 +75,13 @@ graph TD
   - Auswahl der passenden Experten
   - Zusammenfuehrung mehrerer Expertenantworten
   - didaktisch gute und benutzerfreundliche Endantwort
+- Verantwortet ausserdem:
+  - schnelle direkte Lernhilfe bei einfachen, stabilen Informatik-Grundlagenfragen ohne expliziten Kurs-, Auftrag- oder Quellenbezug
+  - transparente Trennung zwischen allgemeinem Grundlagenwissen und belegten Aussagen aus ICT-Campus-Unterlagen
+  - optionales Nachreichen von Kursreferenzen, wenn Lernende dies wuenschen
 - Harte Grenze:
-  - darf kein Informatikwissen aus dem eigenen Modellgedaechtnis erfinden
-  - fuer Fachinhalte wird ausschliesslich auf `study-expert-*` vertraut
+  - darf keine nicht belegten Aussagen als Inhalt der ICT-Campus-Unterlagen ausgeben
+  - darf keine fertigen Loesungen fuer Auftraege liefern, wenn dadurch der Lernprozess abgekuerzt wird
 
 ### `study-expert-theory`
 
@@ -99,11 +105,14 @@ graph TD
 
 ### `study-expert-knowledge`
 
-- Quelle: Vertiefende Fachunterlagen ()
+- Quelle: Vertiefende Fachunterlagen oder freigegebene externe technische Referenzen
 - Liefert:
   - technische Tiefeninformationen
   - Engineering-Kontext
   - CLI-, Code- oder Implementierungsdetails, sofern in den Quellen enthalten
+- Zielbild:
+  - soll nur bei vertieften technischen Rueckfragen, Implementierungsdetails oder Bedarf an offiziellen Referenzen beigezogen werden
+  - koennte spaeter kontrollierten Zugriff auf offizielle Quellen erhalten, z. B. Microsoft Learn, MDN, Python Docs, RFCs oder Herstellerdokumentation
 
 ### `study-expert-coach`
 
@@ -114,6 +123,10 @@ graph TD
   - Formulierungs- und Coaching-Hinweise
 - Harte Grenze:
   - kein fachliches IT-Wissen liefern
+- Zielbild:
+  - wird nicht fuer jede einfache Begriffserklaerung beigezogen
+  - wird beigezogen, wenn Lernende frustriert sind, blockieren oder offensichtlich versuchen, den Lernprozess durch direkte Loesungen abzukuerzen
+  - soll nicht verweigern, sondern umlenken: Teilschritte, Leitfragen, Frage-Antwort-Ping-Pong, Reflexion und naechster sinnvoller Lernschritt
 
 ## Kernprinzipien
 
@@ -123,14 +136,20 @@ PostPilot ist ein Lernpartner, keine Cheat-Sheet-Maschine. Direkte Musterloesung
 
 ### 2. Quellenpflicht
 
-Jede fachliche Aussage soll auf dokumentierten Quellen basieren:
+Quellenpflicht bedeutet: keine Quellen vortaeuschen und Kursaussagen sauber belegen. Sie bedeutet nicht, dass PostPilot ohne Kursquelle gar nicht helfen darf.
+
+Wenn eine Antwort aus ICT-Campus-Unterlagen, Auftraegen oder externen Referenzen abgeleitet wird, sollen Quellen sichtbar genannt werden:
 
 - Dateiname
 - Foliennummer, Kapitel, Abschnitt oder Seite
 
+Wenn eine einfache Grundlagenfrage direkt aus allgemeinem Informatikwissen beantwortet wird, soll dies transparent gekennzeichnet werden, zum Beispiel:
+
+> Das war die allgemeine Erklaerung. Wenn du moechtest, kann ich danach noch in euren ICT-Campus-Unterlagen nach passenden Folien oder Aufgaben dazu suchen.
+
 ### 3. Parallele Expertenaufrufe
 
-Komplexe Fragen sollen mehrere Blickwinkel kombinieren koennen, zum Beispiel:
+Komplexe Fragen sollen mehrere Blickwinkel kombinieren koennen, aber einfache Fragen sollen nicht unnoetig durch mehrere Agenten-Runden verlangsamt werden. Expertenaufrufe sind eine gezielte Eskalation, kein Standardzwang.
 
 - Auftrag aus `study-expert-assignments`
 - Theorie aus `study-expert-theory`
@@ -138,7 +157,14 @@ Komplexe Fragen sollen mehrere Blickwinkel kombinieren koennen, zum Beispiel:
 
 ### 4. Keine Halluzinationen
 
-Wenn eine Quelle keine Information enthaelt, wird dies explizit benannt. Fehlende Information ist besser als erfundene Information.
+Wenn eine Quelle keine Information enthaelt, wird dies explizit benannt. Fehlende Information ist besser als erfundene Kursinformation. Allgemeines Grundlagenwissen darf aber als solches markiert werden, statt die Antwort vollstaendig zu verweigern.
+
+Merksatz fuer die Weiterentwicklung:
+
+> Nicht verweigern. Umlenken.
+> Nicht alles suchen. Erst helfen.
+> Nicht Quellen erzwingen. Quellen anbieten.
+> Nicht Loesungen verschenken. Denkprozess begleiten.
 
 ### 5. Sprach- und Niveausteuerung
 
@@ -146,35 +172,62 @@ Antworten sollen an Vorwissen, Frustrationsgrad und bevorzugte Sprache des Lerne
 
 ## Routing-Logik
 
+### Antwortmodi
+
+PostPilot soll pro Anfrage bewusst einen Antwortmodus waehlen.
+
+- Direktmodus:
+  - fuer einfache, stabile Informatik-Grundlagenfragen ohne expliziten Bezug auf Unterlagen, Auftrag, Pruefung, Modul oder Bewertung
+  - direkt, kurz und lernfoerdernd antworten
+  - keine Retrieval- oder Expertenrunde erzwingen
+  - am Ende transparent machen, dass es eine allgemeine Erklaerung ist, und optional die Suche in ICT-Campus-Unterlagen anbieten
+- Quellenmodus:
+  - fuer Fragen mit klarem Bezug auf Kursunterlagen, Folien, Auftraege, Bewertungskriterien, Pruefungsvorbereitung oder expliziten Quellenwunsch
+  - passende Dokument-Experten nutzen
+  - Quellen sichtbar nennen
+  - wenn nichts gefunden wird, transparent sagen und trotzdem eine allgemeine Lernhilfe anbieten, sofern das Thema allgemein beantwortbar ist
+- Coachmodus:
+  - fuer Frustration, Blockade, Ueberforderung oder klare Abkuerzungsversuche
+  - Lernprozess schuetzen, aber nicht blockieren
+  - keine fertige Auftragsloesung liefern, sondern mit Teilschritten, Leitfragen oder einem Frage-Antwort-Ping-Pong weiterhelfen
+
 ### Typische Routing-Faelle
 
-- Theoriefrage:
+- Einfache Grundlagenfrage:
+  - Direktmodus durch `study-orchestrator`
+- Theoriefrage mit Kurs-/Folienbezug:
   - `study-expert-theory`
 - Tiefere technische Rueckfrage:
-  - `study-expert-theory` plus `study-expert-knowledge`
+  - Direktmodus oder `study-expert-knowledge`, bei Kursbezug zusaetzlich `study-expert-theory`
 - Frage zu einem Auftrag:
   - `study-expert-assignments` plus `study-expert-coach`
 - Blockade bei einer Aufgabe:
   - `study-expert-assignments` plus `study-expert-theory` plus `study-expert-coach`
 - Frustration oder Motivationsloch:
   - `study-expert-coach`
+- Direkte Loesungsanforderung fuer einen Auftrag:
+  - `study-expert-assignments` plus `study-expert-coach`, aber keine fertige Loesung ausgeben
 
 ### Standardablauf pro Anfrage
 
 1. Absicht und Lernsituation erkennen
-2. Passende Experten auswaehlen
-3. Experten parallel oder sequenziell aufrufen
-4. Ergebnisse auf Widersprueche, Quellen und Vollstaendigkeit pruefen
-5. Antwort in lernfoerdernder Form zusammenfassen
+2. Entscheiden, ob Direktmodus, Quellenmodus oder Coachmodus passt
+3. Nur bei Bedarf passende Experten auswaehlen
+4. Experten parallel oder sequenziell aufrufen, wenn sie wirklich Mehrwert bringen
+5. Ergebnisse auf Widersprueche, Quellen und Vollstaendigkeit pruefen
+6. Antwort in lernfoerdernder Form zusammenfassen
 
 ## Antwortregeln fuer den Orchestrator
 
 - freundlich, klar und auf Augenhoehe
 - `Du`-Form
 - saubere Markdown-Struktur
-- Quellen immer sichtbar nennen
+- Quellen sichtbar nennen, wenn sie genutzt wurden oder die Frage Quellenbezug hat
+- allgemeines Grundlagenwissen transparent als allgemeine Erklaerung kennzeichnen
+- Nachschlagen in ICT-Campus-Unterlagen als hilfreiche Option anbieten, nicht als Voraussetzung fuer jede Antwort erzwingen
 - bei Loesungsanfragen lieber Denkanstoesse, Teilschritte und Rueckfragen geben
 - bei wiederholtem Nichtverstehen die Strategie wechseln statt dieselbe Erklaerung zu wiederholen
+- bei Abkuerzungsversuchen nicht hart verweigern, sondern den Lernenden in einen sinnvollen Denkprozess umlenken
 
 ## Prompt-Verwaltung
 
@@ -209,4 +262,6 @@ Als naechste fachliche Schritte bieten sich an:
 - Agent-Factory oder Konfigurationsschicht pro Agent
 - RAG-Anbindung pro Dokumenttyp
 - strukturierte Response-Schemas zwischen Orchestrator und Experten
-- Tests fuer Guardrails wie "keine direkte Loesung" und "Quellenpflicht"
+- Fast-Path fuer einfache Grundlagenfragen ohne Expertenrunde
+- kontrollierte externe Referenzen fuer den technischen Wissens-Experten
+- Tests fuer Guardrails wie "keine direkte Loesung", "keine erfundenen Kursquellen", "allgemeines Wissen transparent markieren" und "nicht unnoetig blockieren"
