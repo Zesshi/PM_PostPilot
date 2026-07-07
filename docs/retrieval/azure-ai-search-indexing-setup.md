@@ -11,13 +11,13 @@ Storage mit BA-Unterlagen
   -> Azure AI Search Indexer
       -> Azure AI Search Index
           -> PostPilot Retrieval Tool
-              -> study-expert-theory / study-expert-assignments
+              -> postpilot / search_ict_campus_materials
 ```
 
 Die Experten bleiben fachlich getrennt:
 
-- `study-expert-theory`: Theorieinputs, normalerweise `*.pptx`
-- `study-expert-assignments`: Arbeitsauftraege, normalerweise `*.docx`
+- Theorieinputs, normalerweise `*.pptx`
+- Arbeitsauftraege, normalerweise `*.docx`
 
 Da PPTX- und DOCX-Dateien in der Praxis oft im selben Themenordner liegen, verwenden wir einen gemeinsamen Index und trennen spaeter ueber Dateiname, Pfad oder Content-Type.
 
@@ -235,15 +235,13 @@ Erwartung:
 Die Experten sind im Code bereits mit je einem Retrieval Tool verbunden:
 
 ```text
-study-expert-theory       -> search_theory_materials
-study-expert-assignments  -> search_assignment_materials
+postpilot                 -> search_ict_campus_materials
 ```
 
 Beide Tools nutzen denselben Azure AI Search Index. Der Unterschied liegt im Scope:
 
 ```text
-study-expert-theory       -> storage_path enthaelt pptx oder ppt
-study-expert-assignments  -> storage_path enthaelt docx oder doc
+search_ict_campus_materials -> storage_path enthaelt pptx, ppt, docx oder doc
 ```
 
 Fuer lokale Tests:

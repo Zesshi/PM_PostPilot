@@ -6,7 +6,7 @@ A minimal [Agent Framework](https://github.com/microsoft/agent-framework) agent 
 
 ## How it works
 
-The agent uses `FoundryChatClient` from the Agent Framework and is served via `ResponsesHostServer`, which exposes a REST API compatible with the OpenAI Responses protocol. See [main.py](main.py) for the implementation.
+The agent uses `FoundryChatClient` from the Agent Framework and is served via `ResponsesHostServer`, which exposes a REST API compatible with the OpenAI Responses protocol. See [main.py](../../main.py) for the implementation.
 
 ## Option 1: Azure Developer CLI (`azd`)
 

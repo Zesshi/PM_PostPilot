@@ -3,16 +3,19 @@
 import os
 from pathlib import Path
 
-from agent_framework import WorkflowAgent
+from agent_framework import Agent
 from agent_framework.foundry import FoundryChatClient
 from agent_framework_foundry_hosting import ResponsesHostServer
 from azure.identity import DefaultAzureCredential
 from dotenv import load_dotenv
 
-from orchestration import build_postpilot_group_chat
+from document_retrieval import make_ict_campus_material_search_tool
 
 # Load environment variables from .env file
 load_dotenv(dotenv_path=Path(__file__).with_name(".env"))
+
+PROMPT_DIR = Path(__file__).parent / "assets" / "prompts"
+SKILL_DIR = Path(__file__).parent / "assets" / "skills"
 
 
 def required_env(*names: str) -> str:
@@ -22,6 +25,22 @@ def required_env(*names: str) -> str:
             return value
     joined_names = ", ".join(names)
     raise RuntimeError(f"Missing required environment variable. Expected one of: {joined_names}")
+
+
+def load_prompt(file_name: str) -> str:
+    return (PROMPT_DIR / file_name).read_text(encoding="utf-8").strip()
+
+
+def load_skill(skill_name: str) -> str:
+    return (SKILL_DIR / skill_name / "SKILL.md").read_text(encoding="utf-8").strip()
+
+
+def build_instructions() -> str:
+    return (
+        load_prompt("postpilot.system.md")
+        + "\n\n"
+        + load_skill("ict-campus-materials")
+    )
 
 
 def main():
@@ -34,18 +53,17 @@ def main():
         credential=credential,
     )
 
-    orchestrator_client = FoundryChatClient(
-        project_endpoint=project_endpoint,
-        model=required_env("POSTPILOT_ORCHESTRATOR_MODEL_DEPLOYMENT_NAME"),
-        credential=credential,
-    )
-
-    workflow = build_postpilot_group_chat(client, orchestrator_client=orchestrator_client)
-
-    agent = WorkflowAgent(
-        workflow,
-        name="postpilot-group-chat",
-        description="Hosted wrapper for the PostPilot group chat workflow.",
+    agent = Agent(
+        client=client,
+        name="postpilot",
+        description="Single-agent learning helper with optional ICT-Campus material search.",
+        instructions=build_instructions(),
+        tools=[make_ict_campus_material_search_tool()],
+        default_options={
+            "store": False,
+            "reasoning": {"effort": "none"},
+            "verbosity": "low",
+        },
     )
 
     server = ResponsesHostServer(agent)

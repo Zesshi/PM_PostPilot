@@ -1,87 +1,34 @@
-# Postpilot
+# PostPilot
 
-Kleines Python-Starterprojekt fuer Experimente mit dem neuen Microsoft Agent Framework auf Microsoft Foundry.
+PostPilot ist ein kleiner Single-Agent-Prototyp auf Microsoft Foundry. Er soll ICT-Campus-Lernenden schnell bei Informatik-Grundlagen helfen und nur dann in den ICT-Campus-Unterlagen nachschauen, wenn Quellen wirklich gebraucht werden.
 
-Die aktuelle Codebasis verwendet bereits `FoundryChatClient` aus dem neuen Foundry-Provider des Microsoft Agent Frameworks. Das passt auch zur Richtung aus der Praesentation: Agents laufen auf Microsoft Foundry, Modelle werden ueber ein Deployment im Projekt angesprochen, und Governance sowie Tooling werden ueber die neue Agent-/Foundry-Welt gedacht.
+Der aktuelle Pivot ist bewusst minimal:
 
-## Projektstatus
+- ein gehosteter `Agent` namens `postpilot`
+- ein kurzer Systemprompt in `assets/prompts/postpilot.system.md`
+- ein optionales Tool `search_ict_campus_materials`
+- keine Orchestrierung, keine Experten-Agenten, kein GroupChat
 
-Dieses Repository ist momentan ein einfacher Prototyp. Ziel ist es, die Grundlagen fuer einen Agenten auf Microsoft Foundry bereitzustellen und das Projekt Schritt fuer Schritt weiter auszubauen.
-
-Aktuell vorhanden:
-
-- Python-Skript als Einstiegspunkt: `main.py`
-- `.env.example` fuer die wichtigsten Umgebungsvariablen
-- `requirements.txt` fuer die lokale Installation aller benoetigten Pakete
-
-## Verwendete Technologien
+## Technologien
 
 - Python
 - Microsoft Agent Framework
-- Microsoft Foundry / FoundryChatClient
+- Microsoft Foundry / `FoundryChatClient`
+- Azure AI Search fuer ICT-Campus-Materialien
 - Azure Identity fuer lokale Authentifizierung via `az login`
 - `python-dotenv` fuer lokale Umgebungsvariablen
 
-## Voraussetzungen
-
-Vor dem Start solltest du Folgendes installiert haben:
-
-- Python 3.10 oder neuer
-- Azure CLI
-- Zugriff auf ein Microsoft Foundry Projekt
-- Ein bereitgestelltes Modell-Deployment in deinem Foundry-Projekt
-
-## Lokales Setup
-
-### 1. Virtuelle Umgebung anlegen
+## Setup
 
 ```powershell
 python -m venv .venv
-```
-
-### 2. Virtuelle Umgebung aktivieren
-
-```powershell
 .venv\Scripts\Activate.ps1
-```
-
-### 3. Alle Abhaengigkeiten aus `requirements.txt` installieren
-
-```powershell
 pip install -r requirements.txt
-```
-
-### 4. Azure Login durchfuehren
-
-Lokal verwendet das Projekt `DefaultAzureCredential`. Fuer die Entwicklung reicht in der Regel ein gueltiger Azure-Login:
-
-```powershell
 az login
-```
-
-### 5. Umgebungsvariablen setzen
-
-Kopiere die Beispiel-Datei und trage deine Werte ein:
-
-```powershell
 Copy-Item .env.example .env
 ```
 
-Aktuell werden diese Variablen verwendet:
-
-- `FOUNDRY_PROJECT_ENDPOINT`
-- `AZURE_AI_MODEL_DEPLOYMENT_NAME`
-- `POSTPILOT_AZURE_FILES_SHARE_NAME`
-- `POSTPILOT_SEARCH_ENDPOINT`
-- `POSTPILOT_SEARCH_INDEX_NAME`
-- `POSTPILOT_SEARCH_API_KEY` optional fuer MVP/lokale Tests
-- `POSTPILOT_SEARCH_CONTENT_FIELD`
-- `POSTPILOT_SEARCH_TITLE_FIELD`
-- `POSTPILOT_SEARCH_SOURCE_FIELD`
-- `POSTPILOT_SEARCH_CONTENT_TYPE_FIELD`
-- `POSTPILOT_SEARCH_FILTER_MODE`
-
-Beispiel:
+Trage danach die Werte in `.env` ein:
 
 ```env
 FOUNDRY_PROJECT_ENDPOINT=https://<foundry-resource>.services.ai.azure.com/api/projects/<project-name>
@@ -98,99 +45,55 @@ POSTPILOT_SEARCH_FILTER_MODE=searchable_path
 POSTPILOT_SEARCH_USE_SELECT=false
 ```
 
-### Knowledge-Anbindung
+## Laufzeit
 
-`study-expert-theory` und `study-expert-assignments` verwenden dieselbe Retrieval-Schiene:
+```powershell
+python .\main.py
+```
 
-- Azure Files SMB Share als Rohdatenquelle fuer Unterrichtsmaterialien
-- Azure AI Search Index als Laufzeit-Suchschicht
-- gemeinsames Python Function Tool in `document_retrieval.py`
-- gemeinsame Skill-Regeln in `assets/skills/source-grounded-document-expert/SKILL.md`
+Der lokale Host startet einen Responses-kompatiblen Agent-Server. Prompt-Aenderungen in `assets/prompts/postpilot.system.md` und Skill-Aenderungen in `assets/skills/ict-campus-materials/SKILL.md` werden nach einem Neustart direkt wirksam.
 
-Der Azure-Portal-Wizard erzeugt fuer den gemeinsamen Index typischerweise diese Felder. Standardmaessig erwartet PostPilot:
+Alternative mit `azd`:
+
+```powershell
+azd ai agent run
+azd ai agent invoke --local "Erklaere mir kurz, was ein Router ist."
+```
+
+## Materialsuche
+
+PostPilot nutzt die ICT-Campus-Unterlagen nicht als Pflichtpfad. Einfache Grundlagenfragen beantwortet er direkt. Das Tool `search_ict_campus_materials` wird verwendet, wenn Lernende explizit nach Folien, Auftraegen, Bewertung, Pruefung, Quellen, Kursunterlagen oder einer konkreten Datei fragen.
+
+Die Datenkette bleibt:
+
+```text
+Azure Files SMB Share
+  -> Azure AI Search Index
+      -> search_ict_campus_materials
+          -> PostPilot
+```
+
+Standardfelder im Search-Index:
 
 - `chunk`: Chunk-Text
 - `title`: Quelldatei
 - `storage_path`: Pfad oder URL zur Quelle
 - `content_type`: MIME-Type der Quelle
-- `slide_number`: Foliennummer, falls vorhanden
-- `heading`: Abschnitt/Ueberschrift, falls vorhanden
+- optional `slide_number`, `heading`
 
-Die Trennung zwischen `study-expert-theory` und `study-expert-assignments` passiert im MVP ueber `storage_path`: PPTX/PPT fuer Theorie, DOCX/DOC fuer Auftraege. Wenn euer Search-Index andere Feldnamen verwendet, koennen diese ueber die optionalen `POSTPILOT_SEARCH_*_FIELD` Variablen aus `.env.example` ueberschrieben werden.
+Wenn euer Index andere Feldnamen verwendet, koennen die `POSTPILOT_SEARCH_*_FIELD` Variablen in `.env` angepasst werden.
 
-## Projekt starten
+## Smoke Tests
 
-### Lokaler Agent-Host
+- `Was macht ein Switch?` -> direkte kurze Erklaerung ohne Materialsuche
+- `Was steht in den Folien zu VLAN?` -> Materialsuche mit Quelle, falls Treffer vorhanden
+- `Gib mir die Loesung fuer Auftrag X.` -> keine fertige Loesung, sondern Teilschritte und Leitfragen
 
-```powershell
-python .\main.py
-```
+## Historie
 
-Der lokale Host startet einen Responses-kompatiblen Agent-Server. Prompt-Aenderungen in `assets/prompts/*.md` werden nach einem Neustart des Prozesses direkt wirksam, ohne dass du nach Foundry deployen musst.
+Die fruehere Multi-Agent-Version wurde wegen Latenz, Tokenlast und Komplexitaet aus dem aktiven Laufzeitpfad entfernt. Die Analyse bleibt dokumentiert in `docs/analysis/postpilot-overengineering-latency-analysis-2026-07-07.md`.
 
-Einzelnen Testprompt senden:
-
-```powershell
-python .\main.py
-```
-
-Danach kannst du den Agenten lokal ueber den Agent Inspector oder ueber einen lokalen Invoke-Flow testen. Die schnellste Runde fuer Prompt-Tuning ist VS Code mit Foundry Toolkit.
-
-### Lokales Testen in VS Code
-
-Das Repo bringt bereits eine Debug-Konfiguration und Tasks fuer den lokalen Host mit:
-
-- `F5` startet den lokalen Agent auf `http://localhost:8088`
-- der Task haengt `debugpy` an `main.py`
-- der Agent Inspector wird ueber die vorhandenen VS-Code-Tasks geoeffnet
-
-Empfohlener Prompt-Loop:
-
-1. Prompt-Datei aendern
-2. laufenden Debug-Run stoppen
-3. `F5` erneut starten
-4. denselben Testprompt im Agent Inspector erneut senden
-
-### Alternative mit `azd`
-
-```powershell
-azd ai agent run
-```
-
-In einem zweiten Terminal:
-
-```powershell
-azd ai agent invoke --local "Erklaere mir kurz, was ein Router ist."
-```
-
-## Entwicklerhinweise
-
-### Neue Pakete immer nachziehen
-
-Wenn ein Entwickler ein neues Python-Paket installiert, muss anschliessend auch die `requirements.txt` aktualisiert werden, damit das Team mit demselben Stand arbeitet.
-
-Empfohlener Ablauf:
-
-```powershell
-pip install <paketname>
-pip freeze > requirements.txt
-```
-
-Ohne diesen Schritt fehlen anderen Entwicklern oder in neuen Umgebungen spaeter genau diese Abhaengigkeiten.
-
-### Hinweis zum aktuellen Stand
-
-Das Projekt ist noch nicht vollstaendig implementiert. Das aktuelle Skript ist eher ein Startpunkt fuer die weitere Migration und Implementierung mit dem neuen Microsoft Agent Framework SDK.
-
-## Orientierung zum neuen SDK
-
-Zur Einordnung fuer die naechsten Schritte:
-
-- Fuer Foundry-Projektendpunkte wird im neuen Setup `FoundryChatClient` verwendet.
-- Die Foundry-spezifischen Python-Komponenten liegen inzwischen im Paket `agent-framework-foundry`.
-- Lokale Entwicklung laeuft aktuell ueber `DefaultAzureCredential`, spaeter kann fuer produktive Umgebungen auf Managed Identity umgestellt werden.
-
-## Nuetzliche Referenzen
+## Referenzen
 
 - Microsoft Agent Framework Overview: <https://learn.microsoft.com/en-us/agent-framework/overview/>
 - Microsoft Foundry mit Agent Framework: <https://learn.microsoft.com/en-us/agent-framework/agents/providers/microsoft-foundry>
