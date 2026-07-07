@@ -15,6 +15,7 @@
 .idea/*
 
 .checkpoints/*
+.testruns-jonas/*
 
 # AWS User-specific
 .idea/**/aws.xml
