@@ -15,11 +15,11 @@ $existingNumbers = Get-ChildItem -Path $logDir -Filter 'postpilot-*.log' -ErrorA
     }
 }
 
-$nextNumber = [int](if ($existingNumbers) {
+$nextNumber = if ($existingNumbers) {
     [int](($existingNumbers | Measure-Object -Maximum).Maximum) + 1
 } else {
     1
-})
+}
 
 $logFile = Join-Path $logDir ('postpilot-{0:D4}.log' -f $nextNumber)
 Write-Host "Logging agent output to $logFile"
