@@ -114,5 +114,5 @@ def build_postpilot_group_chat(client: FoundryChatClient):
         participants=experts,
         orchestrator_agent=orchestrator,
         termination_condition=lambda messages: sum(1 for msg in messages if msg.role == "assistant") >= 8,
-        max_rounds=8,
+        max_rounds=8, # 4?
     ).build()
