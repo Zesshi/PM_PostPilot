@@ -83,11 +83,12 @@ def build_expert(client: FoundryChatClient, spec: dict[str, str]) -> Agent:
     )
 
 
-def build_postpilot_group_chat(client: FoundryChatClient):
+def build_postpilot_group_chat(client: FoundryChatClient, orchestrator_client: FoundryChatClient | None = None):
     experts = [build_expert(client, spec) for spec in EXPERT_SPECS]
+    orchestrator_client = orchestrator_client or client
 
     orchestrator = Agent(
-        client=client,
+        client=orchestrator_client,
         name="study-orchestrator",
         description="Koordiniert die Lernantwort und entscheidet, welche Experten sprechen sollen.",
         instructions=(
@@ -107,12 +108,16 @@ def build_postpilot_group_chat(client: FoundryChatClient):
             + "- Fasse danach fuer den Nutzer knapp und lernfoerdernd zusammen.\n"
             + "- Wenn Experten `INFO_NOT_FOUND` oder fehlende Quellen melden, erfinde keine Fachinhalte, sondern sage transparent, welche Quelle fehlt.\n"
         ),
-        default_options={"store": False},
+        default_options={
+            "store": False,
+            "reasoning": {"effort": "none"},
+            "verbosity": "low",
+        },
     )
 
     return GroupChatBuilder(
         participants=experts,
         orchestrator_agent=orchestrator,
         termination_condition=lambda messages: sum(1 for msg in messages if msg.role == "assistant") >= 8,
-        max_rounds=8, # 4?
+        max_rounds=4,
     ).build()

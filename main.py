@@ -25,13 +25,22 @@ def required_env(*names: str) -> str:
 
 
 def main():
+    project_endpoint = required_env("FOUNDRY_PROJECT_ENDPOINT", "PROJECT_ENDPOINT")
+    credential = DefaultAzureCredential()
+
     client = FoundryChatClient(
-        project_endpoint=required_env("FOUNDRY_PROJECT_ENDPOINT", "PROJECT_ENDPOINT"),
+        project_endpoint=project_endpoint,
         model=required_env("AZURE_AI_MODEL_DEPLOYMENT_NAME", "MODEL_DEPLOYMENT_NAME"),
-        credential=DefaultAzureCredential(),
+        credential=credential,
     )
 
-    workflow = build_postpilot_group_chat(client)
+    orchestrator_client = FoundryChatClient(
+        project_endpoint=project_endpoint,
+        model=required_env("POSTPILOT_ORCHESTRATOR_MODEL_DEPLOYMENT_NAME"),
+        credential=credential,
+    )
+
+    workflow = build_postpilot_group_chat(client, orchestrator_client=orchestrator_client)
 
     agent = WorkflowAgent(
         workflow,
