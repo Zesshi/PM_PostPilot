@@ -1,13 +1,33 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/microsoft/AgentSchema/refs/heads/main/schemas/v1.0/ContainerAgent.yaml
 
-name: prod-postpilot
+name: dev-postpilot-min-1-16d156
 kind: hosted
 protocols:
   - protocol: responses
     version: 2.0.0
 environment_variables:
   - name: AZURE_AI_MODEL_DEPLOYMENT_NAME
-    value: gpt-5
+    value: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
+  - name: POSTPILOT_AZURE_FILES_SHARE_NAME
+    value: ${POSTPILOT_AZURE_FILES_SHARE_NAME}
+  - name: POSTPILOT_SEARCH_ENDPOINT
+    value: ${POSTPILOT_SEARCH_ENDPOINT}
+  - name: POSTPILOT_SEARCH_INDEX_NAME
+    value: ${POSTPILOT_SEARCH_INDEX_NAME}
+  - name: POSTPILOT_SEARCH_API_KEY
+    value: ${POSTPILOT_SEARCH_API_KEY}
+  - name: POSTPILOT_SEARCH_CONTENT_FIELD
+    value: chunk
+  - name: POSTPILOT_SEARCH_TITLE_FIELD
+    value: title
+  - name: POSTPILOT_SEARCH_SOURCE_FIELD
+    value: storage_path
+  - name: POSTPILOT_SEARCH_CONTENT_TYPE_FIELD
+    value: content_type
+  - name: POSTPILOT_SEARCH_FILTER_MODE
+    value: searchable_path
+  - name: POSTPILOT_SEARCH_USE_SELECT
+    value: "false"
 description: >
   Single-agent PostPilot learning helper with optional ICT-Campus material search.
 metadata:

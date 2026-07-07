@@ -60,6 +60,22 @@ azd ai agent run
 azd ai agent invoke --local "Erklaere mir kurz, was ein Router ist."
 ```
 
+## Hosted-Agent Deployment
+
+`agent.yaml` bleibt im Git und deklariert nur, welche Runtime-Variablen der Hosted Agent braucht. Echte Werte und Secrets gehoeren nicht in diese Datei.
+
+Setze die deploy-spezifischen Werte in deiner lokalen `azd`-Umgebung oder im Foundry Toolkit:
+
+```powershell
+azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME gpt-5.1
+azd env set POSTPILOT_AZURE_FILES_SHARE_NAME <azure-files-share-name>
+azd env set POSTPILOT_SEARCH_ENDPOINT https://<search-service>.search.windows.net
+azd env set POSTPILOT_SEARCH_INDEX_NAME postpilot-learning-materials
+azd env set POSTPILOT_SEARCH_API_KEY <query-or-admin-key>
+```
+
+`FOUNDRY_PROJECT_ENDPOINT` nicht in `agent.yaml` eintragen. Hosted Agents bekommen diese Variable automatisch von Foundry; lokal kommt sie weiter aus `.env` oder aus `azd ai agent run`.
+
 ## Materialsuche
 
 PostPilot nutzt die ICT-Campus-Unterlagen nicht als Pflichtpfad. Einfache Grundlagenfragen beantwortet er direkt. Das Tool `search_ict_campus_materials` wird verwendet, wenn Lernende explizit nach Folien, Auftraegen, Bewertung, Pruefung, Quellen, Kursunterlagen oder einer konkreten Datei fragen.
