@@ -19,8 +19,14 @@
             "command": "powershell.exe",
             "args": [
                 "-NoProfile",
-                "-Command",
-                "$logDir = Join-Path '${workspaceFolder}' 'logs'; New-Item -ItemType Directory -Force $logDir | Out-Null; $existing = Get-ChildItem -Path $logDir -Filter 'postpilot-*.log' -ErrorAction SilentlyContinue | ForEach-Object { if ($_.BaseName -match '^postpilot-(\\d{4})$') { [int]$matches[1] } }; $next = if ($existing) { ($existing | Measure-Object -Maximum).Maximum + 1 } else { 1 }; $logFile = Join-Path $logDir ('postpilot-{0:D4}.log' -f $next); Write-Host ('Logging agent output to ' + $logFile); & '${command:python.interpreterPath}' -m debugpy --listen 127.0.0.1:5679 main.py --port 8088 *>> $logFile"
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}\\.vscode\\run-agent-with-logs.ps1",
+                "-WorkspaceFolder",
+                "${workspaceFolder}",
+                "-PythonPath",
+                "${command:python.interpreterPath}"
             ],
             "isBackground": true,
             "options": {
