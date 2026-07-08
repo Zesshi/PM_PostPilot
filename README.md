@@ -115,6 +115,30 @@ Standardfelder im Search-Index:
 
 Wenn dein Index andere Feldnamen verwendet, können die `POSTPILOT_SEARCH_*_FIELD` Variablen in `.env` angepasst werden.
 
+### Browser-Demo fuer den Search-Index
+
+[`docs/presentation-260708/index_search_demo.html`](docs/presentation-260708/index_search_demo.html) liest die Search-Konfiguration nicht mehr direkt aus dem HTML. Stattdessen kommt sie aus `.env` und wird in eine lokale, ignorierte Browser-Config-Datei geschrieben.
+
+Optionale Demo-spezifische Variablen in `.env`:
+
+```env
+POSTPILOT_INDEX_SEARCH_DEMO_INDEX=<search-index-name>
+POSTPILOT_INDEX_SEARCH_DEMO_QUERY_KEY=<query-key>
+POSTPILOT_INDEX_SEARCH_DEMO_SERVICE=<search-service-name>
+```
+
+Wenn diese drei nicht gesetzt sind, verwendet der Generator automatisch:
+
+- `POSTPILOT_SEARCH_INDEX_NAME`
+- `POSTPILOT_SEARCH_API_KEY`
+- den Service-Namen aus `POSTPILOT_SEARCH_ENDPOINT`
+
+Vor dem Oeffnen des HTML einmal lokal ausfuehren:
+
+```powershell
+python .\scripts\generate_index_search_demo_config.py
+```
+
 ## Wie haben wir AI Search auf Azure konfiguriert?
 
 ### Schritt 1

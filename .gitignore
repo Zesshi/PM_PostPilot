@@ -385,5 +385,6 @@ pyrightconfig.json
 # Ignore all local history of files
 .history
 .ionide
+docs/presentation-260708/index_search_demo.config.js
 
 # End of https://www.toptal.com/developers/gitignore/api/visualstudiocode,intellij,pycharm,python
