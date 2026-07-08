@@ -5,27 +5,26 @@ PostPilot ist ein kleiner Single-Agent-Prototyp auf Microsoft Foundry. Er soll I
 Der aktuelle Pivot ist bewusst minimal:
 
 - ein gehosteter `Agent` namens `postpilot`
-- ein kurzer Systemprompt in `assets/prompts/postpilot.system.md`
+- ein kurzer Systemprompt in [`assets/prompts/postpilot.system.md`](assets/prompts/postpilot.system.md)
 - ein optionales Tool `search_ict_campus_materials`
 - keine Orchestrierung, keine Experten-Agenten, kein GroupChat
 
-## Warum wir kEIN Multi-Agent Setup mehr haben
+## Das Multi-Agent-Setup und dessen Herausforderungen
 
-Link zu postpilot-multiagent-architecture.png
-Bildunterschrift: Ursprünglich geplante Mulit-Agent-Architektur
+![Ursprünglich geplante Multi-Agent-Architektur](assets/postpilot-multiagent-architecture.png)
 
-Wir haben PostPilot zuerst, auf Empfehlung von Microsoft, als Multi-Agent mit GroupChat Architekturpattern entwickelt. Dies hat sich aber als nicht zielführend erwiesen, weil die Antwortzeiten (2 Min für eine simple Anfrage) und der Tokenverbrauch (4k Tokens für eine simple Anfrage) auch nach vielen Optimierungsversuchen einfach zu hoch blieben. Das aktuelle Single-Agent Setup ist schneller im Antworten, braucht weniger Token, antwortet mit derselben Qualität, ist einfacher zu warten und simpler im Aufbau und günstiger im Betrieb.
+Wir haben PostPilot zuerst, auf Empfehlung von Microsoft, als Multi-Agent mit GroupChat-Architekturpattern entwickelt. Dies hat sich aber als nicht zielführend erwiesen, weil die Antwortzeiten (2 Min für eine simple Anfrage) und der Tokenverbrauch (4k Tokens für eine simple Anfrage) auch nach vielen Optimierungsversuchen einfach zu hoch blieben. Das aktuelle Single-Agent-Setup ist schneller im Antworten, braucht weniger Token, antwortet mit derselben Qualität, ist einfacher zu warten und simpler im Aufbau und günstiger im Betrieb.
 
-Die genauen technischen Analysen, die zum Pivot geführt haben, können hier nachgelesen werden: (link zum postpilot-overengineering-latency-analysis-2026-07-07.md)
+Die genauen technischen Analysen, die zum Pivot geführt haben, können hier nachgelesen werden: [`docs/analysis/postpilot-overengineering-latency-analysis-2026-07-07.md`](docs/analysis/postpilot-overengineering-latency-analysis-2026-07-07.md)
 
 ## Technologien
 
 - Python
 - Microsoft Agent Framework
 - Microsoft Foundry / `FoundryChatClient`
-- Azure AI Search fuer ICT-Campus-Materialien
-- Azure Identity fuer lokale Authentifizierung via `az login`
-- `python-dotenv` fuer lokale Umgebungsvariablen
+- Azure AI Search für ICT-Campus-Materialien
+- Azure Identity für lokale Authentifizierung via `az login`
+- `python-dotenv` für lokale Umgebungsvariablen
 
 ## Setup your local dev environment
 
@@ -54,9 +53,9 @@ POSTPILOT_SEARCH_FILTER_MODE=searchable_path
 POSTPILOT_SEARCH_USE_SELECT=false
 ```
 
-## Run this agent lovally
+## Run this agent locally
 
-Einfachste Möglichkeit: Während `main.py` offen ist F5 drücken.
+Einfachste Möglichkeit: Während `main.py` offen ist, F5 drücken.
 
 Oder:
 
@@ -64,20 +63,20 @@ Oder:
 python .\main.py
 ```
 
-Der lokale Host startet einen Responses-kompatiblen Agent-Server. Prompt-Aenderungen in `assets/prompts/postpilot.system.md` und Skill-Aenderungen in `assets/skills/ict-campus-materials/SKILL.md` werden nach einem Neustart direkt wirksam.
+Der lokale Host startet einen Responses-kompatiblen Agent-Server. Prompt-Änderungen in [`assets/prompts/postpilot.system.md`](assets/prompts/postpilot.system.md) und Skill-Änderungen in [`assets/skills/ict-campus-materials/SKILL.md`](assets/skills/ict-campus-materials/SKILL.md) werden nach einem Neustart direkt wirksam.
 
 Alternative mit `azd`:
 
 ```powershell
 azd ai agent run
-azd ai agent invoke --local "Erklaere mir kurz, was ein Router ist."
+azd ai agent invoke --local "Erkläre mir kurz, was ein Router ist."
 ```
 
 ## Hosted-Agent Deployment
 
-Der beste Weg, den Agent zu deployen, ist unserer Erfahrung nach über die Foundry-Extension in VSCode (verlinken), dort "Deploy to Microsoft Foundry" wählen. Die ENV Vars bekommt der Foundry agent über `agent.yaml`.
+Der beste Weg, den Agent zu deployen, ist unserer Erfahrung nach über die [Foundry Toolkit Extension in VS Code](https://marketplace.visualstudio.com/items?itemName=ms-windows-ai-studio.windows-ai-studio), dort "Deploy to Microsoft Foundry" wählen. Die ENV Vars bekommt der Foundry-Agent über [`agent.yaml`](agent.yaml).
 
-`agent.yaml` bleibt im Git und deklariert nur, welche Runtime-Variablen der Hosted Agent braucht. Echte Werte und Secrets gehoeren nicht in diese Datei.
+`agent.yaml` bleibt im Git und deklariert nur, welche Runtime-Variablen der Hosted Agent braucht. Echte Werte und Secrets gehören nicht in diese Datei.
 
 Setze die deploy-spezifischen Werte in deiner lokalen `azd`-Umgebung oder im Foundry Toolkit:
 
@@ -91,11 +90,11 @@ azd env set POSTPILOT_SEARCH_API_KEY <query-or-admin-key>
 
 `FOUNDRY_PROJECT_ENDPOINT` nicht in `agent.yaml` eintragen. Hosted Agents bekommen diese Variable automatisch von Foundry; lokal kommt sie weiter aus `.env` oder aus `azd ai agent run`.
 
-## Materialsuche (RAG)
+## Materialsuche
 
-Alle Modulunterlagen der BA Module (siehe Laufwerk L:\ ) haben wir dem Agent über einen Azure File Share (Data Lake Storage v2 with hierarchical namespacing) hochgeladen und mit Foundry IQ AI Search indexiert. Der Index kann den Index durchsuchen, wodurch er in ca. 1 Sekunde Suchergebnisse in allen BA Unterlagen zu einem bestimmten Suchbegriff bekommen kann.
+Alle Modulunterlagen der BA-Module (siehe Laufwerk `L:\`) haben wir dem Agent über einen Azure File Share (Data Lake Storage v2 with hierarchical namespacing) hochgeladen und mit Foundry IQ AI Search indexiert. Der Agent kann den Index durchsuchen, wodurch er in ca. 1 Sekunde Suchergebnisse in allen BA-Unterlagen zu einem bestimmten Suchbegriff bekommen kann.
 
-PostPilot nutzt die ICT-Campus-Unterlagen nicht als Pflichtpfad. Einfache Grundlagenfragen beantwortet er direkt. Das Tool `search_ict_campus_materials` wird verwendet, wenn Lernende explizit nach Folien, Auftraegen, Bewertung, Pruefung, Quellen, Kursunterlagen oder einer konkreten Datei fragen.
+PostPilot nutzt die ICT-Campus-Unterlagen nicht als Pflichtpfad. Einfache Grundlagenfragen beantwortet er direkt. Das Tool `search_ict_campus_materials` wird verwendet, wenn Lernende explizit nach Folien, Aufträgen, Bewertung, Prüfung, Quellen, Kursunterlagen oder einer konkreten Datei fragen.
 
 Die Datenkette bleibt:
 
@@ -114,33 +113,36 @@ Standardfelder im Search-Index:
 - `content_type`: MIME-Type der Quelle
 - optional `slide_number`, `heading`
 
-Wenn dein Index andere Feldnamen verwendet, koennen die `POSTPILOT_SEARCH_*_FIELD` Variablen in `.env` angepasst werden.
+Wenn dein Index andere Feldnamen verwendet, können die `POSTPILOT_SEARCH_*_FIELD` Variablen in `.env` angepasst werden.
 
 Dokumentensuche verbessern: Der Agent kann aktuell sehr schnell Ergebnisse zu bestimmten Suchbegriffen bekommen, er hat aber noch keine Möglichkeit, gefundene Dokumente dann nochmal spezifisch zu ziehen. Dies wäre eine sinnvolle Erweiterung: Der Agent sollte eine Möglichkeit bekommen, nachdem er merkt, in welchen Dokumenten die gesuchten Infos sind, ein Dokument auch als Ganzes zu ziehen und dieses als Ganzes zu lesen. Damit könnte er noch spezifischer und vor allem zusammenhängender auf Inhalte von z.B. PPTX-Präsis und DOCX-Aufträgen eingehen.
 
 ## Wie haben wir AI Search auf Azure konfiguriert?
 
-Schritt 1
-Material der BA Module mit der Windows Desktop App `Microsoft Azure Storage Explorer` auf einen Azure Blob Storage vom Typ "Data Lake Storage Gen 2" (with hierarchical namespacing) hochladen.
+### Schritt 1
 
-Schritt 2
+Material der BA-Module mit der Windows Desktop App `Microsoft Azure Storage Explorer` auf einen Azure Blob Storage vom Typ "Data Lake Storage Gen 2" (with hierarchical namespacing) hochladen.
+
+### Schritt 2
+
 In Azure unter `Microsoft Foundry AI Search (Foundry IQ)` einen `Search Service (Foundry IQ)` erstellen.
 
-Schritt 3
-In diesem Search Service -> Connect your data -> Storage Container aus Schritt 1 auswählen -> Nun gemäss `azure-ai-search-indexing-setup.md` weiterfahren (bitte verlinken!)
+### Schritt 3
+
+In diesem Search Service -> Connect your data -> Storage Container aus Schritt 1 auswählen -> Nun gemäss [`docs/retrieval/azure-ai-search-indexing-setup.md`](docs/retrieval/azure-ai-search-indexing-setup.md) weiterfahren.
 
 ## Smoke Tests
 
-- `Was macht ein Switch?` -> direkte kurze Erklaerung ohne Materialsuche
-- `In welchen ICT-Campus Unterlagen finde ich Informationen zu Netzwerk?` -> Materialsuche mit Quelle, falls Treffer vorhanden
-- `Gib mir die Loesung für Auftrag X.` -> keine fertige Loesung, sondern Teilschritte und Leitfragen
+- `Was macht ein Switch?` -> direkte kurze Erklärung ohne Materialsuche
+- `In welchen ICT-Campus-Unterlagen finde ich Informationen zu Netzwerk?` -> Materialsuche mit Quelle, falls Treffer vorhanden
+- `Gib mir die Lösung für Auftrag X.` -> keine fertige Lösung, sondern Teilschritte und Leitfragen
 
 ## Historie
 
-Die fruehere Multi-Agent-Version wurde wegen Latenz, Tokenlast und Komplexitaet aus dem aktiven Laufzeitpfad entfernt.
+Die frühere Multi-Agent-Version wurde wegen Latenz, Tokenlast und Komplexität aus dem aktiven Laufzeitpfad entfernt.
 
-- Die Analyse bleibt dokumentiert in `docs/analysis/postpilot-overengineering-latency-analysis-2026-07-07.md`. (LINk EINFügen)
-- Der Code der Multi-Agent-Version ist liegt auf dem Branch `backup/group-chat-architecture`
+- Die Analyse bleibt dokumentiert in [`docs/analysis/postpilot-overengineering-latency-analysis-2026-07-07.md`](docs/analysis/postpilot-overengineering-latency-analysis-2026-07-07.md).
+- Der Code der Multi-Agent-Version liegt auf dem Branch `backup/group-chat-architecture`
 
 ## Referenzen
 
