@@ -1,6 +1,6 @@
 # PostPilot
 
-PostPilot ist ein ki Agent. Er soll ICT-Campus-Lernenden schnell bei Informatik-Grundlagen helfen und nur dann in den ICT-Campus-Unterlagen nachschauen, wenn Quellen wirklich gebraucht werden. Wir haben ihn als Single-Agent auf Microsoft Foundry Deployed, auf Foundry veröffentlicht und in MS Teams und Microsoft 365 Copilot integriert.
+PostPilot ist ein KI-Agent. Er soll ICT-Campus-Lernenden schnell bei Informatik-Grundlagen helfen und kann in den ICT-Campus-Unterlagen (BA Module) nachschauen, wenn Quellen gebraucht werden. Wir haben ihn als Single-Agent auf Microsoft Foundry deployed, auf Foundry veröffentlicht und in MS Teams und Microsoft 365 Copilot integriert.
 
 Der aktuelle Pivot ist bewusst minimal:
 
@@ -74,7 +74,7 @@ azd ai agent invoke --local "Erkläre mir kurz, was ein Router ist."
 
 ## Hosted-Agent Deployment
 
-Der beste Weg, den Agent zu deployen, ist unserer Erfahrung nach über die [Foundry Toolkit Extension in VS Code](https://marketplace.visualstudio.com/items?itemName=ms-windows-ai-studio.windows-ai-studio), dort "Deploy to Microsoft Foundry" wählen. Die ENV Vars bekommt der Foundry-Agent über [`agent.yaml`](agent.yaml).
+Der beste Weg, den Agent zu deployen, ist unserer Erfahrung nach über die [Foundry Toolkit Extension in VS Code](https://marketplace.visualstudio.com/items?itemName=ms-windows-ai-studio.windows-ai-studio), dort "Deploy to Microsoft Foundry" wählen. Die Env Vars bekommt der Foundry-Agent über [`agent.yaml`](agent.yaml).
 
 `agent.yaml` bleibt im Git und deklariert nur, welche Runtime-Variablen der Hosted Agent braucht. Echte Werte und Secrets gehören nicht in diese Datei.
 
@@ -115,7 +115,7 @@ Standardfelder im Search-Index:
 
 Wenn dein Index andere Feldnamen verwendet, können die `POSTPILOT_SEARCH_*_FIELD` Variablen in `.env` angepasst werden.
 
-Dokumentensuche verbessern: Der Agent kann aktuell sehr schnell Ergebnisse zu bestimmten Suchbegriffen bekommen, er hat aber noch keine Möglichkeit, gefundene Dokumente dann nochmal spezifisch zu ziehen. Dies wäre eine sinnvolle Erweiterung: Der Agent sollte eine Möglichkeit bekommen, nachdem er merkt, in welchen Dokumenten die gesuchten Infos sind, ein Dokument auch als Ganzes zu ziehen und dieses als Ganzes zu lesen. Damit könnte er noch spezifischer und vor allem zusammenhängender auf Inhalte von z.B. PPTX-Präsis und DOCX-Aufträgen eingehen.
+Dokumentensuche verbessern: Der Agent kann aktuell sehr schnell Ergebnisse zu bestimmten Suchbegriffen bekommen, er hat aber noch keine Möglichkeit, gefundene Dokumente dann noch mal spezifisch zu ziehen. Dies wäre eine sinnvolle Erweiterung: Der Agent sollte eine Möglichkeit bekommen, nachdem er merkt, in welchen Dokumenten die gesuchten Infos sind, ein Dokument auch als Ganzes zu ziehen und dieses als Ganzes zu lesen. Damit könnte er noch spezifischer und vor allem zusammenhängender auf Inhalte von z.B. PPTX-Präsentationen und DOCX-Aufträgen eingehen.
 
 Hierzu siehe auch: https://learn.microsoft.com/en-us/azure/search/cognitive-search-predefined-skills
 
