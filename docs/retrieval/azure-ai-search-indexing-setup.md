@@ -14,12 +14,12 @@ Storage mit BA-Unterlagen
               -> postpilot / search_ict_campus_materials
 ```
 
-Die Experten bleiben fachlich getrennt:
+PostPilot verwendet aktuell genau einen Agenten und genau ein Retrieval Tool:
 
-- Theorieinputs, normalerweise `*.pptx`
-- Arbeitsauftraege, normalerweise `*.docx`
+- Agent: `postpilot`
+- Tool: `search_ict_campus_materials`
 
-Da PPTX- und DOCX-Dateien in der Praxis oft im selben Themenordner liegen, verwenden wir einen gemeinsamen Index und trennen spaeter ueber Dateiname, Pfad oder Content-Type.
+Da PPTX- und DOCX-Dateien in der Praxis oft im selben Themenordner liegen, verwenden wir einen gemeinsamen Index und filtern zur Laufzeit ueber Dateiname, Pfad oder Content-Type.
 
 ## Azure AI Search
 
@@ -138,7 +138,6 @@ Die automatisch erzeugten Basisfelder sollen fuer den MVP ungefaehr so aussehen:
 <auto generated>       -> parent_id    Edm.String
 content                -> chunk        Edm.String
 metadata_storage_name  -> title        Edm.String
-content                -> text_vector  Collection(Edm.Single), Dimension 1536
 ```
 
 Zusaetzlich wurden diese Felder hinzugefuegt:
@@ -172,7 +171,7 @@ Der Index enthaelt gemischte Theorie- und Auftragsunterlagen. Die Trennung passi
 
 ```text
 title
-source_path
+storage_path
 content_type
 ```
 
@@ -232,13 +231,13 @@ Erwartung:
 
 ## Anschluss an PostPilot
 
-Die Experten sind im Code bereits mit je einem Retrieval Tool verbunden:
+Im aktuellen Code ist genau ein Retrieval Tool verbunden:
 
 ```text
 postpilot                 -> search_ict_campus_materials
 ```
 
-Beide Tools nutzen denselben Azure AI Search Index. Der Unterschied liegt im Scope:
+Das Tool nutzt den gemeinsamen Azure AI Search Index. Der Scope wird zur Laufzeit gefiltert:
 
 ```text
 search_ict_campus_materials -> storage_path enthaelt pptx, ppt, docx oder doc
