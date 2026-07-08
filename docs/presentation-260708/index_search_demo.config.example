@@ -1,0 +1,6 @@
+window.POSTPILOT_INDEX_SEARCH_DEMO_CONFIG = {
+  index: "your-serach-index-name",
+  queryKey: "your-query-key",
+  service: "your-azure-search-service",
+  dnsSuffix: "search.windows.net",
+};
