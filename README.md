@@ -115,10 +115,6 @@ Standardfelder im Search-Index:
 
 Wenn dein Index andere Feldnamen verwendet, können die `POSTPILOT_SEARCH_*_FIELD` Variablen in `.env` angepasst werden.
 
-Dokumentensuche verbessern: Der Agent kann aktuell sehr schnell Ergebnisse zu bestimmten Suchbegriffen bekommen, er hat aber noch keine Möglichkeit, gefundene Dokumente dann noch mal spezifisch zu ziehen. Dies wäre eine sinnvolle Erweiterung: Der Agent sollte eine Möglichkeit bekommen, nachdem er merkt, in welchen Dokumenten die gesuchten Infos sind, ein Dokument auch als Ganzes zu ziehen und dieses als Ganzes zu lesen. Damit könnte er noch spezifischer und vor allem zusammenhängender auf Inhalte von z.B. PPTX-Präsentationen und DOCX-Aufträgen eingehen.
-
-Hierzu siehe auch: https://learn.microsoft.com/en-us/azure/search/cognitive-search-predefined-skills
-
 ## Wie haben wir AI Search auf Azure konfiguriert?
 
 ### Schritt 1
@@ -147,6 +143,19 @@ Die frühere Multi-Agent-Version wurde wegen Latenz, Tokenlast und Komplexität 
 
 - Die Analyse bleibt dokumentiert in [`docs/analysis/postpilot-overengineering-latency-analysis-2026-07-07.md`](docs/analysis/postpilot-overengineering-latency-analysis-2026-07-07.md).
 - Der Code der Multi-Agent-Version liegt auf dem Branch `backup/group-chat-architecture`
+
+## Ausblick
+
+In einem weiterführenden Projekt wollen wir die Dokumentensuche verbessern.
+
+Der Agent kann aktuell sehr schnell Ergebnisse zu bestimmten Suchbegriffen bekommen, er hat aber noch keine Möglichkeit, gefundene Dokumente dann noch mal spezifisch zu ziehen. Dies wäre eine sinnvolle Erweiterung: Der Agent sollte eine Möglichkeit bekommen, nachdem er merkt, in welchen Dokumenten die gesuchten Infos sind, ein Dokument auch als Ganzes zu ziehen und dieses als Ganzes zu lesen. Damit könnte er noch spezifischer und vor allem zusammenhängender auf Inhalte von z.B. PPTX-Präsentationen und DOCX-Aufträgen eingehen.
+
+Hierzu siehe auch: https://learn.microsoft.com/en-us/azure/search/cognitive-search-predefined-skills
+
+Wir sehen zwei mögliche Lösungsansätze, der erste ist der kompliziertere (falls der Agent später noch massiv skallieren soll, z.B. in der ganzen Post eingesetzt werden soll), der zweite wäre der pragmatische Ansatz.
+
+- Den Index noch "chunken", durch chunking könnte der Agent die Ordnerstruktur des L:\ besser verstehen. Danach könnten wir ihm ein Tool geben mit dem er über die SDK die Files vom Blob Container auf Azure laden kann.
+- Dem Agenten die BA Unterlagen als einen read-only container zur Verfügung stellen auf dem er Bashkommandos ausführen kann. LLMs sind sehr gut darin, relevante Infos in einem grossen Datenbestand mit grep und anderen Befehlen zu lokalisieren und auszulesen.
 
 ## Referenzen
 
