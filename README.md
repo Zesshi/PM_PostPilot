@@ -135,6 +135,8 @@ In diesem Search Service -> Connect your data -> Storage Container aus Schritt 1
 
 ## Smoke Tests
 
+[Gute Prompts um den Agent zu testen](docs/presentation-260708/presentation.md)
+
 - `Was macht ein Switch?` -> direkte kurze Erklärung ohne Materialsuche
 - `In welchen ICT-Campus-Unterlagen finde ich Informationen zu Netzwerk?` -> Materialsuche mit Quelle, falls Treffer vorhanden
 - `Gib mir die Lösung für Auftrag X.` -> keine fertige Lösung, sondern Teilschritte und Leitfragen
