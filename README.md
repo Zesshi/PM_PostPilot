@@ -1,6 +1,6 @@
 # PostPilot
 
-PostPilot ist ein kleiner Single-Agent-Prototyp auf Microsoft Foundry. Er soll ICT-Campus-Lernenden schnell bei Informatik-Grundlagen helfen und nur dann in den ICT-Campus-Unterlagen nachschauen, wenn Quellen wirklich gebraucht werden.
+PostPilot ist ein ki Agent. Er soll ICT-Campus-Lernenden schnell bei Informatik-Grundlagen helfen und nur dann in den ICT-Campus-Unterlagen nachschauen, wenn Quellen wirklich gebraucht werden. Wir haben ihn als Single-Agent auf Microsoft Foundry Deployed, auf Foundry veröffentlicht und in MS Teams und Microsoft 365 Copilot integriert.
 
 Der aktuelle Pivot ist bewusst minimal:
 
@@ -116,6 +116,8 @@ Standardfelder im Search-Index:
 Wenn dein Index andere Feldnamen verwendet, können die `POSTPILOT_SEARCH_*_FIELD` Variablen in `.env` angepasst werden.
 
 Dokumentensuche verbessern: Der Agent kann aktuell sehr schnell Ergebnisse zu bestimmten Suchbegriffen bekommen, er hat aber noch keine Möglichkeit, gefundene Dokumente dann nochmal spezifisch zu ziehen. Dies wäre eine sinnvolle Erweiterung: Der Agent sollte eine Möglichkeit bekommen, nachdem er merkt, in welchen Dokumenten die gesuchten Infos sind, ein Dokument auch als Ganzes zu ziehen und dieses als Ganzes zu lesen. Damit könnte er noch spezifischer und vor allem zusammenhängender auf Inhalte von z.B. PPTX-Präsis und DOCX-Aufträgen eingehen.
+
+Hierzu siehe auch: https://learn.microsoft.com/en-us/azure/search/cognitive-search-predefined-skills
 
 ## Wie haben wir AI Search auf Azure konfiguriert?
 
