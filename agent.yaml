@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/microsoft/AgentSchema/refs/heads/main/schemas/v1.0/ContainerAgent.yaml
 
-name: dev-postpilot-min-1-16d156
+name: prod-postpilot
 kind: hosted
 protocols:
   - protocol: responses
@@ -25,9 +25,29 @@ environment_variables:
   - name: POSTPILOT_SEARCH_CONTENT_TYPE_FIELD
     value: content_type
   - name: POSTPILOT_SEARCH_FILTER_MODE
-    value: searchable_path
+    value: none
   - name: POSTPILOT_SEARCH_USE_SELECT
-    value: "false"
+    value: "true"
+  - name: POSTPILOT_SEARCH_SEMANTIC_CONFIGURATION_NAME
+    value: ${POSTPILOT_SEARCH_SEMANTIC_CONFIGURATION_NAME}
+  - name: POSTPILOT_SEARCH_CANDIDATE_TOP
+    value: "50"
+  - name: POSTPILOT_SEARCH_MAX_RESULT_TOP
+    value: "10"
+  - name: POSTPILOT_SEARCH_RETRIEVAL_MODE
+    value: semantic
+  - name: POSTPILOT_SEARCH_VECTOR_FIELD
+    value: text_vector
+  - name: POSTPILOT_SEARCH_VECTOR_K
+    value: "50"
+  - name: POSTPILOT_SEARCH_FILENAME_SEARCH_ENABLED
+    value: "true"
+  - name: POSTPILOT_SEARCH_AUTO_SEMANTIC_CONFIGURATION
+    value: "true"
+  - name: POSTPILOT_SEARCH_SEMANTIC_ERROR_MODE
+    value: partial
+  - name: POSTPILOT_SEARCH_SEMANTIC_MAX_WAIT_MS
+    value: "1500"
 description: >
   Single-agent PostPilot learning helper with optional ICT-Campus material search.
 metadata:

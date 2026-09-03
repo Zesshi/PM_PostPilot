@@ -1,7 +1,7 @@
 agent-framework-foundry
 agent-framework-foundry-hosting>=1.0.0a260630
 azure-identity
-azure-search-documents
+azure-search-documents>=12.0.0
 python-dotenv
 
 # debugpy enables local debugging of this agent with the Foundry Toolkit VS Code extension.

@@ -49,8 +49,14 @@ POSTPILOT_SEARCH_CONTENT_FIELD=chunk
 POSTPILOT_SEARCH_TITLE_FIELD=title
 POSTPILOT_SEARCH_SOURCE_FIELD=storage_path
 POSTPILOT_SEARCH_CONTENT_TYPE_FIELD=content_type
-POSTPILOT_SEARCH_FILTER_MODE=searchable_path
-POSTPILOT_SEARCH_USE_SELECT=false
+POSTPILOT_SEARCH_FILTER_MODE=none
+POSTPILOT_SEARCH_USE_SELECT=true
+POSTPILOT_SEARCH_CANDIDATE_TOP=50
+POSTPILOT_SEARCH_MAX_RESULT_TOP=10
+POSTPILOT_SEARCH_RETRIEVAL_MODE=semantic
+POSTPILOT_SEARCH_SEMANTIC_CONFIGURATION_NAME=<semantic-config-name>
+POSTPILOT_SEARCH_VECTOR_FIELD=text_vector
+POSTPILOT_SEARCH_VECTOR_K=50
 ```
 
 ## Run this agent locally
@@ -86,6 +92,7 @@ azd env set POSTPILOT_AZURE_FILES_SHARE_NAME <azure-files-share-name>
 azd env set POSTPILOT_SEARCH_ENDPOINT https://<search-service>.search.windows.net
 azd env set POSTPILOT_SEARCH_INDEX_NAME postpilot-learning-materials
 azd env set POSTPILOT_SEARCH_API_KEY <query-or-admin-key>
+azd env set POSTPILOT_SEARCH_SEMANTIC_CONFIGURATION_NAME <semantic-config-name>
 ```
 
 `FOUNDRY_PROJECT_ENDPOINT` nicht in `agent.yaml` eintragen. Hosted Agents bekommen diese Variable automatisch von Foundry; lokal kommt sie weiter aus `.env` oder aus `azd ai agent run`.
@@ -111,9 +118,14 @@ Standardfelder im Search-Index:
 - `title`: Quelldatei
 - `storage_path`: Pfad oder URL zur Quelle
 - `content_type`: MIME-Type der Quelle
+- `text_vector`: optionales Vektorfeld fuer Hybrid Search
 - optional `slide_number`, `heading`
 
 Wenn dein Index andere Feldnamen verwendet, können die `POSTPILOT_SEARCH_*_FIELD` Variablen in `.env` angepasst werden.
+
+Das Retrieval holt standardmaessig bis zu 50 Kandidaten aus Azure AI Search, laesst sie semantisch ranken und gibt nur die besten 5 bis 10 Quellenstellen an den Agenten weiter. Der fruehere Dateityp-Filter ist standardmaessig ausgeschaltet, damit PDF-, SQL-, DOCX-, PPTX- und andere text-extrahierte Kursmaterialien nicht versehentlich ausgeschlossen werden.
+
+Fuer konkrete Dateinamen sucht PostPilot zuerst gezielt in `title` und `storage_path`. Danach faellt er auf die allgemeine Suche zurueck. Hybrid Search kann ueber `POSTPILOT_SEARCH_RETRIEVAL_MODE=hybrid` aktiviert werden, sobald das Vektorfeld und die integrierte Query-Vektorisierung im verwendeten Search-Index funktionieren.
 
 ### Browser-Demo fuer den Search-Index
 

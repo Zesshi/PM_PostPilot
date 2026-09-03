@@ -29,15 +29,15 @@ Search Service:
 dev-postpilot-search-service01
 ```
 
-Empfohlener MVP-Import-Flow:
+Empfohlener Import-Flow fuer den aktuellen RAG-Index:
 
 ```text
-Import data -> Keyword search
+Import data -> RAG / vectorized text search
 ```
 
-Der aktuelle PostPilot-Code verwendet normale Azure-AI-Search-Textsuche ueber `search_text`. Dafuer ist im MVP kein Vektorfeld noetig.
+Der aktuelle PostPilot-Code verwendet standardmaessig Azure-AI-Search-Textsuche mit Semantic Ranking. Wenn im Index ein funktionierendes Vektorfeld mit Query-Vectorizer vorhanden ist, kann zusaetzlich Hybrid Search aktiviert werden.
 
-Nicht `RAG` waehlen, solange kein Embedding-Deployment fuer Text-Vektorisierung konfiguriert ist. Der RAG-Wizard erzeugt automatisch ein Feld wie `text_vector`. Dieses Vektorfeld muss gemaess Microsoft-Doku Dimensionen und ein Vector-Search-Profil haben. Wenn der Wizard kein passendes Embedding-Modell/Dims verdrahtet, bricht die Indexerstellung mit Fehlern wie diesem ab:
+Beim RAG-Wizard muss ein Embedding-Deployment fuer Text-Vektorisierung konfiguriert sein. Der Wizard erzeugt automatisch ein Feld wie `text_vector`. Dieses Vektorfeld muss gemaess Microsoft-Doku Dimensionen und ein Vector-Search-Profil haben. Wenn der Wizard kein passendes Embedding-Modell/Dims verdrahtet, bricht die Indexerstellung mit Fehlern wie diesem ab:
 
 ```text
 InvalidField: The vector field 'text_vector' must have the property 'dimensions' set.
@@ -100,7 +100,7 @@ Sonst findet der Wizard unter Umstaenden kein Embedding-Modell in der Subscripti
 InvalidField: The vector field 'text_vector' must have the property 'dimensions' set.
 ```
 
-Fuer den MVP ohne Vector Search: RAG-Wizard abbrechen und mit `Keyword search` neu starten.
+Wenn kein funktionierendes Vektorfeld benoetigt wird, kann PostPilot weiterhin ohne Hybrid Search laufen. Dann `POSTPILOT_SEARCH_RETRIEVAL_MODE=semantic` verwenden.
 
 Image-Optionen nicht aktivieren:
 
@@ -147,17 +147,17 @@ metadata_content_type  -> content_type  Edm.String
 metadata_storage_path  -> storage_path  Edm.String
 ```
 
-`storage_path` ist wichtig fuer Quellenangaben und fuer die Trennung von PPTX/DOCX. `content_type` kann spaeter helfen, Word- und PowerPoint-Dateien robuster auseinanderzuhalten.
+`storage_path` ist wichtig fuer Quellenangaben und konkrete Dateinamensuchen. `content_type` kann spaeter helfen, Dateitypen robuster auseinanderzuhalten.
 
 Falls im Portal verfuegbar, fuer `content_type` und `storage_path` aktivieren:
 
 ```text
 Retrievable: on
+Searchable:  on
 Filterable:  optional
-Searchable:  optional
 ```
 
-Im aktuellen Wizard-Schema sind `content_type` und `storage_path` mindestens `Searchable`. Das reicht fuer den MVP-Filter ueber `search.ismatch(...)`. Fuer saubere Quellen in Antworten sollten beide Felder zusaetzlich `Retrievable` sein.
+Im produktiven Index `rag-1783342682957` waren `content_type` und `storage_path` bereits `Searchable`, aber nicht `Retrievable` und nicht `Filterable`. Das reicht fuer konkrete Dateinamensuchen, aber nicht fuer saubere Quellenpfade in Antworten. `Retrievable` kann nachtraeglich aktiviert werden. Fuer `Filterable` braucht es bei bestehenden Feldern normalerweise einen Index-Rebuild oder neue Felder.
 
 ## Empfohlener Indexname
 
@@ -187,14 +187,21 @@ POSTPILOT_SEARCH_CONTENT_FIELD=chunk
 POSTPILOT_SEARCH_TITLE_FIELD=title
 POSTPILOT_SEARCH_SOURCE_FIELD=storage_path
 POSTPILOT_SEARCH_CONTENT_TYPE_FIELD=content_type
-POSTPILOT_SEARCH_FILTER_MODE=searchable_path
-POSTPILOT_SEARCH_USE_SELECT=false
+POSTPILOT_SEARCH_FILTER_MODE=none
+POSTPILOT_SEARCH_USE_SELECT=true
+POSTPILOT_SEARCH_CANDIDATE_TOP=50
+POSTPILOT_SEARCH_MAX_RESULT_TOP=10
+POSTPILOT_SEARCH_RETRIEVAL_MODE=semantic
+POSTPILOT_SEARCH_SEMANTIC_CONFIGURATION_NAME=<semantic-config-name>
+POSTPILOT_SEARCH_VECTOR_FIELD=text_vector
+POSTPILOT_SEARCH_VECTOR_K=50
+POSTPILOT_SEARCH_FILENAME_SEARCH_ENABLED=true
 
 # Optional fuer MVP/lokale Tests mit Search Query Key.
 # Fuer Produktion besser Managed Identity + RBAC verwenden.
 # POSTPILOT_SEARCH_API_KEY=<query-or-admin-key>
 
-# Optional, falls content_type im Index filterable ist:
+# Optional, falls content_type oder eine neue file_extension im Index filterable ist:
 # POSTPILOT_SEARCH_FILTER_MODE=content_type
 ```
 
@@ -257,7 +264,8 @@ AZURE_AI_MODEL_DEPLOYMENT_NAME=<chat-model-deployment>
 POSTPILOT_SEARCH_ENDPOINT=https://dev-postpilot-search-service01.search.windows.net
 POSTPILOT_SEARCH_INDEX_NAME=postpilot-learning-materials
 POSTPILOT_SEARCH_SOURCE_FIELD=storage_path
-POSTPILOT_SEARCH_FILTER_MODE=searchable_path
+POSTPILOT_SEARCH_FILTER_MODE=none
+POSTPILOT_SEARCH_SEMANTIC_CONFIGURATION_NAME=<semantic-config-name>
 ```
 
 Authentifizierung gegen Azure AI Search:
