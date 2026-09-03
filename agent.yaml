@@ -58,5 +58,5 @@ metadata:
     - Responses Protocol
     - Streaming
 resources:
-  cpu: '0.5'
-  memory: 1.0Gi
+  cpu: '2.0'
+  memory: 4.0Gi
