@@ -52,9 +52,11 @@ POSTPILOT_SEARCH_CONTENT_TYPE_FIELD=content_type
 POSTPILOT_SEARCH_FILTER_MODE=none
 POSTPILOT_SEARCH_USE_SELECT=true
 POSTPILOT_SEARCH_CANDIDATE_TOP=50
-POSTPILOT_SEARCH_MAX_RESULT_TOP=10
+POSTPILOT_SEARCH_MAX_RESULT_TOP=5
 POSTPILOT_SEARCH_RETRIEVAL_MODE=semantic
 POSTPILOT_SEARCH_SEMANTIC_CONFIGURATION_NAME=<semantic-config-name>
+POSTPILOT_SEARCH_EXCERPT_MODE=auto
+POSTPILOT_SEARCH_CAPTION_HIGHLIGHT_ENABLED=false
 POSTPILOT_SEARCH_VECTOR_FIELD=text_vector
 POSTPILOT_SEARCH_VECTOR_K=50
 ```
@@ -123,9 +125,9 @@ Standardfelder im Search-Index:
 
 Wenn dein Index andere Feldnamen verwendet, können die `POSTPILOT_SEARCH_*_FIELD` Variablen in `.env` angepasst werden.
 
-Das Retrieval holt standardmaessig bis zu 50 Kandidaten aus Azure AI Search, laesst sie semantisch ranken und gibt nur die besten 5 bis 10 Quellenstellen an den Agenten weiter. Der fruehere Dateityp-Filter ist standardmaessig ausgeschaltet, damit PDF-, SQL-, DOCX-, PPTX- und andere text-extrahierte Kursmaterialien nicht versehentlich ausgeschlossen werden.
+Das Retrieval holt standardmaessig bis zu 50 Kandidaten aus Azure AI Search, laesst sie semantisch ranken und gibt nur die besten 5 Quellenstellen an den Agenten weiter. Der fruehere Dateityp-Filter ist standardmaessig ausgeschaltet, damit PDF-, SQL-, DOCX-, PPTX- und andere text-extrahierte Kursmaterialien nicht versehentlich ausgeschlossen werden.
 
-Fuer konkrete Dateinamen sucht PostPilot zuerst gezielt in `title` und `storage_path`. Danach faellt er auf die allgemeine Suche zurueck. Hybrid Search kann ueber `POSTPILOT_SEARCH_RETRIEVAL_MODE=hybrid` aktiviert werden, sobald das Vektorfeld und die integrierte Query-Vektorisierung im verwendeten Search-Index funktionieren.
+Fuer konkrete Dateinamen sucht PostPilot zuerst gezielt in `title` und `storage_path`. Danach faellt er auf die allgemeine Suche zurueck. Mit `POSTPILOT_SEARCH_EXCERPT_MODE=auto` verwendet PostPilot fuer fokussierte Suchfragen Semantic Captions, damit nur kurze relevante Ausschnitte an das Modell gehen. Bei breiten Zusammenfassungen bleibt er bei vollstaendigen Chunks, damit nicht zu viel Kontext abgeschnitten wird. Hybrid Search kann ueber `POSTPILOT_SEARCH_RETRIEVAL_MODE=hybrid` aktiviert werden, sobald das Vektorfeld und die integrierte Query-Vektorisierung im verwendeten Search-Index funktionieren.
 
 ### Browser-Demo fuer den Search-Index
 

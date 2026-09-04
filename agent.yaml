@@ -33,9 +33,13 @@ environment_variables:
   - name: POSTPILOT_SEARCH_CANDIDATE_TOP
     value: "50"
   - name: POSTPILOT_SEARCH_MAX_RESULT_TOP
-    value: "10"
+    value: "5"
   - name: POSTPILOT_SEARCH_RETRIEVAL_MODE
     value: semantic
+  - name: POSTPILOT_SEARCH_EXCERPT_MODE
+    value: auto
+  - name: POSTPILOT_SEARCH_CAPTION_HIGHLIGHT_ENABLED
+    value: "false"
   - name: POSTPILOT_SEARCH_VECTOR_FIELD
     value: text_vector
   - name: POSTPILOT_SEARCH_VECTOR_K

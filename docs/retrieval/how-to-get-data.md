@@ -25,7 +25,8 @@ Der Skill ist nicht der Datenzugriff selbst. Die Skillbeschreibung unter `assets
 2. Azure AI Search indexiert alle text-extrahierbaren Kursmaterialien aus dem Share, insbesondere PPTX, DOCX, PDF und SQL/Textdateien.
 3. PostPilot ruft zur Laufzeit `search_ict_campus_materials` auf.
 4. Das Tool gibt kompakte Treffer mit `file_name`, `source`, optional `location` und `excerpt` zurueck.
-5. Das Tool sucht bei konkreten Dateinamen zuerst gezielt in `title` und `storage_path`; ansonsten nutzt es eine groessere Kandidatenmenge und gibt nur die besten Chunks an den Agenten weiter.
+5. Das Tool sucht bei konkreten Dateinamen zuerst gezielt in `title` und `storage_path`; ansonsten nutzt es eine groessere Kandidatenmenge und gibt nur die besten Treffer an den Agenten weiter.
+6. Fuer fokussierte Suchfragen kann das Tool Semantic Captions als kurze Auszuege zurueckgeben. Fuer breite Zusammenfassungen bleibt es bei vollstaendigen Chunks.
 
 ## Ingestion-Hinweise
 

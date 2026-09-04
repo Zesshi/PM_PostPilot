@@ -18,7 +18,7 @@ except ImportError:  # pragma: no cover - only relevant for older azure-search-d
 
 DEFAULT_INDEX_NAME = "postpilot-learning-materials"
 DEFAULT_CANDIDATE_TOP = 50
-DEFAULT_MAX_RESULT_TOP = 10
+DEFAULT_MAX_RESULT_TOP = 5
 DEFAULT_VECTOR_K = 50
 DEFAULT_VECTOR_FIELD = "text_vector"
 
@@ -130,6 +130,8 @@ class SearchConfig:
     vector_k: int
     vector_filter_mode: str
     filename_search_enabled: bool
+    excerpt_mode: str
+    caption_highlight_enabled: bool
     auto_semantic_configuration: bool
     semantic_error_mode: str | None
     semantic_max_wait_ms: int | None
@@ -140,6 +142,10 @@ class SearchConfig:
         retrieval_mode = (_read_env("POSTPILOT_SEARCH_RETRIEVAL_MODE", "semantic") or "semantic").lower()
         if retrieval_mode not in {"text", "semantic", "hybrid"}:
             retrieval_mode = "semantic"
+
+        excerpt_mode = (_read_env("POSTPILOT_SEARCH_EXCERPT_MODE", "auto") or "auto").lower()
+        if excerpt_mode not in {"auto", "caption", "chunk"}:
+            excerpt_mode = "auto"
 
         return cls(
             endpoint=endpoint,
@@ -162,6 +168,8 @@ class SearchConfig:
             vector_k=_read_int_env("POSTPILOT_SEARCH_VECTOR_K", DEFAULT_VECTOR_K, 1, 50),
             vector_filter_mode=(_read_env("POSTPILOT_SEARCH_VECTOR_FILTER_MODE", "preFilter") or "preFilter"),
             filename_search_enabled=_read_bool_env("POSTPILOT_SEARCH_FILENAME_SEARCH_ENABLED", True),
+            excerpt_mode=excerpt_mode,
+            caption_highlight_enabled=_read_bool_env("POSTPILOT_SEARCH_CAPTION_HIGHLIGHT_ENABLED", False),
             auto_semantic_configuration=_read_bool_env("POSTPILOT_SEARCH_AUTO_SEMANTIC_CONFIGURATION", True),
             semantic_error_mode=_read_env("POSTPILOT_SEARCH_SEMANTIC_ERROR_MODE", "partial"),
             semantic_max_wait_ms=_read_int_env("POSTPILOT_SEARCH_SEMANTIC_MAX_WAIT_MS", 1500, 0, 30000),
@@ -248,11 +256,33 @@ def _is_searchable(field_name: str, metadata: IndexMetadata | None) -> bool:
     return bool(capabilities and capabilities.searchable)
 
 
-def _format_result(document: dict[str, Any], config: SearchConfig) -> dict[str, Any]:
+def _extract_caption_text(document: dict[str, Any]) -> str | None:
+    captions = document.get("@search.captions") or []
+    for caption in captions:
+        if isinstance(caption, dict):
+            text = caption.get("text") or caption.get("highlights")
+        elif hasattr(caption, "as_dict"):
+            caption_dict = caption.as_dict()
+            text = caption_dict.get("text") or caption_dict.get("highlights")
+        else:
+            text = getattr(caption, "text", None) or getattr(caption, "highlights", None)
+
+        if text:
+            return str(text).replace("<em>", "").replace("</em>", "")
+    return None
+
+
+def _format_result(document: dict[str, Any], config: SearchConfig, *, use_captions: bool = False) -> dict[str, Any]:
+    chunk_excerpt = _first_present(document, config.content_field, "chunk", "text", "page_content")
+    caption_excerpt = _extract_caption_text(document)
+    excerpt = caption_excerpt if use_captions and caption_excerpt else chunk_excerpt
+    excerpt_source = "semantic_caption" if use_captions and caption_excerpt else "chunk"
+
     return {
         "chunk_id": _first_present(document, "chunk_id", "id"),
         "parent_id": _first_present(document, "parent_id"),
-        "excerpt": _first_present(document, config.content_field, "chunk", "text", "page_content"),
+        "excerpt": excerpt,
+        "excerpt_source": excerpt_source,
         "file_name": _first_present(document, config.title_field, "title", "metadata_storage_name"),
         "source": _first_present(document, config.source_field, "url", "metadata_storage_path"),
         "content_type": _first_present(document, config.content_type_field, "metadata_content_type"),
@@ -381,6 +411,48 @@ def _rank_file_name_matches(documents: list[dict[str, Any]], query: str) -> list
     return sorted(documents, key=rank)
 
 
+def _normalize_query_for_mode_detection(query: str) -> str:
+    return (
+        query.casefold()
+        .replace("\u00e4", "ae")
+        .replace("\u00f6", "oe")
+        .replace("\u00fc", "ue")
+    )
+
+
+def _is_broad_summary_query(query: str) -> bool:
+    normalized_query = _normalize_query_for_mode_detection(query)
+    broad_terms = (
+        "fasse",
+        "zusammenfassung",
+        "zusammenfassen",
+        "ueberblick",
+        "overview",
+        "summary",
+        "vollstaendig",
+        "ganze",
+        "ganzen",
+        "ganzer",
+        "komplett",
+        "alle inhalte",
+    )
+    return any(term in normalized_query for term in broad_terms)
+
+
+def _should_use_captions(
+    query: str,
+    config: SearchConfig,
+    semantic_configuration_name: str | None,
+) -> bool:
+    if config.excerpt_mode == "chunk":
+        return False
+    if config.retrieval_mode not in {"semantic", "hybrid"} or not semantic_configuration_name:
+        return False
+    if config.excerpt_mode == "caption":
+        return True
+    return not _is_broad_summary_query(query)
+
+
 def _build_search_kwargs(
     config: SearchConfig,
     profile: RetrievalProfile,
@@ -390,6 +462,7 @@ def _build_search_kwargs(
     *,
     search_fields: list[str] | None = None,
     include_hybrid: bool = False,
+    include_captions: bool = False,
 ) -> dict[str, Any]:
     filter_expression = _build_filter(config, profile)
     search_kwargs: dict[str, Any] = {
@@ -411,6 +484,9 @@ def _build_search_kwargs(
     if config.retrieval_mode in {"semantic", "hybrid"} and semantic_configuration_name:
         search_kwargs["query_type"] = "semantic"
         search_kwargs["semantic_configuration_name"] = semantic_configuration_name
+        if include_captions:
+            search_kwargs["query_caption"] = "extractive"
+            search_kwargs["query_caption_highlight_enabled"] = config.caption_highlight_enabled
         if config.semantic_error_mode:
             search_kwargs["semantic_error_mode"] = config.semantic_error_mode
         if config.semantic_max_wait_ms:
@@ -453,8 +529,9 @@ def _format_documents(
     top: int,
     *,
     file_query: str | None = None,
+    use_captions: bool = False,
 ) -> list[dict[str, Any]]:
-    formatted_documents = [_format_result(document, config) for document in documents]
+    formatted_documents = [_format_result(document, config, use_captions=use_captions) for document in documents]
     formatted_documents = [document for document in formatted_documents if document.get("excerpt")]
     formatted_documents = _dedupe_documents(formatted_documents)
     if file_query:
@@ -490,6 +567,7 @@ def search_learning_materials(query: str, profile: RetrievalProfile, top: int = 
     candidate_top = max(result_top, config.candidate_top)
     filter_expression = _build_filter(config, profile)
     semantic_configuration_name = _resolve_semantic_configuration(config, metadata)
+    captions_enabled = _should_use_captions(query, config, semantic_configuration_name)
     warnings = []
     attempts = []
 
@@ -504,11 +582,18 @@ def search_learning_materials(query: str, profile: RetrievalProfile, top: int = 
                 metadata,
                 search_fields=file_search_fields,
                 include_hybrid=config.retrieval_mode == "hybrid",
+                include_captions=captions_enabled,
             )
             file_results, warning = _run_search(client, file_search_kwargs)
             if warning:
                 warnings.append(warning)
-            file_documents = _format_documents(file_results, config, result_top, file_query=query)
+            file_documents = _format_documents(
+                file_results,
+                config,
+                result_top,
+                file_query=query,
+                use_captions=captions_enabled,
+            )
             attempts.append(
                 {
                     "strategy": "file_metadata_search",
@@ -530,6 +615,8 @@ def search_learning_materials(query: str, profile: RetrievalProfile, top: int = 
                             "filter": filter_expression,
                             "filter_mode": config.filter_mode,
                             "semantic_configuration_name": semantic_configuration_name,
+                            "excerpt_mode": config.excerpt_mode,
+                            "captions_enabled": captions_enabled,
                             "warnings": warnings,
                             "attempts": attempts,
                         },
@@ -546,11 +633,12 @@ def search_learning_materials(query: str, profile: RetrievalProfile, top: int = 
             candidate_top,
             metadata,
             include_hybrid=config.retrieval_mode == "hybrid",
+            include_captions=captions_enabled,
         )
         search_results, warning = _run_search(client, general_search_kwargs)
         if warning:
             warnings.append(warning)
-        documents = _format_documents(search_results, config, result_top)
+        documents = _format_documents(search_results, config, result_top, use_captions=captions_enabled)
         attempts.append(
             {
                 "strategy": "general_search",
@@ -569,6 +657,8 @@ def search_learning_materials(query: str, profile: RetrievalProfile, top: int = 
                 "filter_mode": config.filter_mode,
                 "retrieval_mode": config.retrieval_mode,
                 "semantic_configuration_name": semantic_configuration_name,
+                "excerpt_mode": config.excerpt_mode,
+                "captions_enabled": captions_enabled,
                 "auth_mode": "api_key" if config.api_key else "default_azure_credential",
             },
             ensure_ascii=True,
@@ -588,6 +678,8 @@ def search_learning_materials(query: str, profile: RetrievalProfile, top: int = 
                     "filter": filter_expression,
                     "filter_mode": config.filter_mode,
                     "semantic_configuration_name": semantic_configuration_name,
+                    "excerpt_mode": config.excerpt_mode,
+                    "captions_enabled": captions_enabled,
                     "warnings": warnings,
                     "attempts": attempts,
                 },
@@ -609,6 +701,8 @@ def search_learning_materials(query: str, profile: RetrievalProfile, top: int = 
                 "filter": filter_expression,
                 "filter_mode": config.filter_mode,
                 "semantic_configuration_name": semantic_configuration_name,
+                "excerpt_mode": config.excerpt_mode,
+                "captions_enabled": captions_enabled,
                 "warnings": warnings,
                 "attempts": attempts,
             },
@@ -629,7 +723,7 @@ def make_ict_campus_material_search_tool():
     )
     def search_materials(
         query: Annotated[str, "Die fachliche Suchfrage oder der gesuchte Auftrag/Folienbezug."],
-        top: Annotated[int, "Maximale Anzahl Quellenstellen fuer die Antwort, normalerweise 5 bis 10."] = 8,
+        top: Annotated[int, "Maximale Anzahl Quellenstellen fuer die Antwort, normalerweise 4 bis 5."] = 5,
     ) -> str:
         return search_learning_materials(query=query, profile=profile, top=top)
 
