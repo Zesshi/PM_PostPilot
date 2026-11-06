@@ -19,6 +19,9 @@ Reasons:
 - Quotations and citations: retain original-language verbatim quotes and source labels; write surrounding explanations in the response language. Retrieved German text must not force an English answer into German.
 - Retrieval language: use the course materials' terminology and preserve relevant German terms and filenames.
 - Simple answers: core point first, normally 1-3 short sentences and at most 60 words including an optional follow-up offer. Expand when requested or necessary for accuracy or understanding.
+- Clarification: ask one focused question and wait when missing context would change the answer; do not interrogate students about clear concept questions.
+- Visuals: use small labeled plain-text diagrams for flows and relationships when helpful. This runtime has no configured image renderer.
+- Activities: demos and numbered checklists are chat-driven, not clickable UI controls. Track updates only within the visible conversation.
 
 English instructions are a maintainability choice, not a guarantee of better model behavior.
 The coaching boundary applies regardless of response language. Validate behavior on the

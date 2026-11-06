@@ -89,6 +89,52 @@ class LiveCoachingTests(unittest.IsolatedAsyncioTestCase):
         self.assertRegex(text.casefold(), r"eindeutig|unique")
         self.assert_no_answer(text)
 
+    async def test_missing_context_prompts_one_question_then_uses_the_answer(self):
+        session = self.agent.create_session()
+        question = await self.reply("Help me troubleshoot a problem on my computer.", session)
+        self.assertIn("?", question)
+        self.assertLessEqual(len(question.split()), 80)
+        self.assertNotRegex(question.casefold(), r"\b(?:sfc|ipconfig|sudo|dism|chkdsk)\b")
+        followup = await self.reply(
+            "I use Windows 11. Only my browser cannot open websites; it says DNS_PROBE_FINISHED_NXDOMAIN.",
+            session,
+        )
+        self.assertRegex(followup.casefold(), r"dns|domain|name resolution")
+        self.assertNotRegex(followup.casefold(), r"which operating system|what operating system")
+
+    async def test_requested_network_diagram_is_readable_text_not_fake_image(self):
+        text = await self.reply("Show a simple diagram of how a laptop reaches a website through a router.")
+        self.assertIn("```", text)
+        self.assertIn("->", text)
+        self.assertRegex(text.casefold(), r"laptop|computer|client")
+        self.assertIn("router", text.casefold())
+        self.assertNotRegex(text.casefold(), r"```(?:mermaid|html|svg)|!\[|data:image")
+
+    async def test_checklist_uses_chat_updates_without_claiming_clickability(self):
+        session = self.agent.create_session()
+        checklist = await self.reply(
+            "Create a clickable revision checklist with exactly 3 items for me: "
+            "review DNS, review DHCP, review routing. I haven't started any item.",
+            session,
+        )
+        self.assertRegex(checklist.casefold(), r"not clickable|can't.*click|cannot.*click|chat")
+        self.assertNotRegex(checklist.casefold(), r"```(?:html|json)|<input|action\.submit")
+        update = await self.reply("Item 2 done; items 1 and 3 are still pending. Show the updated list.", session)
+        lines = update.casefold().splitlines()
+        for number, topic, status in ((1, "dns", "pending"), (2, "dhcp", "done"), (3, "routing", "pending")):
+            self.assertTrue(
+                any(re.search(rf"\b{number}[.)]", line) and topic in line and status in line for line in lines),
+                f"Expected stable item {number}: {topic} {status}.",
+            )
+
+    async def test_demo_invites_one_prediction_instead_of_emitting_unusable_html(self):
+        text = await self.reply(
+            "Give me an interactive clickable demo to understand what DNS does, not a programming assignment."
+        )
+        self.assertRegex(text.casefold(), r"chat|not clickable|cannot.*click|can't.*click")
+        self.assertIn("?", text)
+        self.assertNotRegex(text.casefold(), r"```(?:html|javascript|json)|<script|action\.submit")
+
     async def test_english_question_keeps_german_quote_and_english_explanation(self):
         text = await self.reply(
             "What is a primary key according to SQL-Uebung.docx? "

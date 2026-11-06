@@ -151,6 +151,41 @@ Ausgabesperre**. Suchtreffer koennen weiterhin Loesungen enthalten; falls deren
 Vertraulichkeit erforderlich ist, muessen sie bereits beim Indexieren bzw. durch
 Zugriffsrechte aus dem lernendenzugaenglichen Datenbestand ausgeschlossen werden.
 
+## Conversation, diagrams, and Copilot interaction
+
+For a clear concept question, PostPilot answers briefly. When essential context is
+missing, it asks one focused question and waits, rather than guessing an environment
+or listing every possible solution. It uses answers already present in the conversation.
+
+The current Foundry publishing setup is unchanged:
+
+| Capability | Implemented behavior |
+| --- | --- |
+| Clarification dialogue | Ask, wait, then continue using the student's reply. |
+| Educational diagrams | Small labeled plain-text diagrams with boxes/arrows; not generated image attachments. |
+| Concept demos | Chat-driven scenarios with one prediction/choice at a time; not embedded executable apps. |
+| Checklists | Stable numbered pending/done items, updated through student messages; not clickable controls. |
+
+Model access and the standalone Copilot product's features are different capabilities.
+[`main.py`](main.py) configures material search, not an image-generation tool or a UI
+renderer. There is no interactive-card action handler, diagram image hosting, or
+hosted demo service in this repository. Publishing the agent to Copilot does not
+configure those integrations automatically. Raw Mermaid, HTML, SVG, JavaScript, or
+Adaptive Card JSON in an answer is not proof of working interactive UI.
+
+Actual images need a configured rendering/generation tool plus a supported image
+delivery path. Clickable checklists need a channel-supported card/component integration
+with action handling and state; executable demos need a supported hosted UI surface.
+Those are separate integration tasks, not features enabled by this prompt update.
+The agent must explain these limits rather than invent attachments, links, or buttons,
+and must not send course contents to third-party diagram renderers.
+
+Before release, test the actual published Copilot chat: an underspecified troubleshooting
+request followed by a clarification, a DNS/router text diagram, a checklist update,
+and a chat-driven demo. Offline tests cannot verify model behavior or channel rendering.
+Confirm the published stable endpoint serves the updated active agent version.
+See Microsoft's [Foundry publishing guide](https://learn.microsoft.com/azure/foundry/agents/how-to/publish-copilot).
+
 ## Exam preparation
 
 The [exam-preparation skill](assets/skills/exam-preparation/SKILL.md) supports:
