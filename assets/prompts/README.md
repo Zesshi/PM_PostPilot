@@ -1,25 +1,48 @@
 # Prompt Storage
 
-Der Systemprompt wird in diesem Projekt bewusst als Datei abgelegt und nicht fest im Python-Code verdrahtet.
+The system prompt is intentionally stored in a file rather than hard-coded in Python.
 
-Gruende:
+Reasons:
 
-- bessere Versionierung in Git
-- einfachere Reviews bei Prompt-Aenderungen
-- sauberere Trennung zwischen Code und Verhalten
-- Prompt-Aenderungen bleiben reviewbar, ohne den Python-Code anzufassen
+- Better version control in Git.
+- Easier reviews of prompt changes.
+- Clear separation between code and behavior.
+- Prompt changes can be reviewed without changing Python code.
 
-## Konvention
+## Conventions
 
-- Dateiname: `postpilot.system.md`
+- Filename: `postpilot.system.md`
 - Encoding: UTF-8
-- Inhalt: nur die eigentlichen Instruktionen fuer den Agenten
+- Content: only the agent's instructions.
+- Instruction language: English for the system prompt, material policy, and tool descriptions.
+- Response language: match the student's current question (English or German); explicit language requests take priority. Use informal "du" in German. For ambiguous messages, use conversation context, then German as a fallback.
+- Quotations and citations: retain original-language verbatim quotes and source labels; write surrounding explanations in the response language. Retrieved German text must not force an English answer into German.
+- Retrieval language: use the course materials' terminology and preserve relevant German terms and filenames.
+- Simple answers: core point first, normally 1-3 short sentences and at most 60 words including an optional follow-up offer. Expand when requested or necessary for accuracy or understanding.
 
-## Aktuelle Prompt-Datei
+English instructions are a maintainability choice, not a guarantee of better model behavior.
+The coaching boundary applies regardless of response language. Validate behavior on the
+target model using the [coaching regressions](../../docs/testing/testing-suite-jonas.md#coaching-regressionen).
 
-- `postpilot.system.md`
+## Active instruction files
 
-## Nutzung im Python-Code
+- [System prompt](postpilot.system.md).
+- [Material policy](../skills/ict-campus-materials/SKILL.md).
+- [Exam preparation](../skills/exam-preparation/SKILL.md).
+
+The runtime combines the system prompt and both skills in [`build_instructions`](../../main.py).
+As with the existing material policy, skill text is loaded at startup, not discovered
+automatically by Foundry or VS Code. Its trigger rules determine when the agent follows
+the exam workflow; ordinary concept questions do not require exam setup.
+Changes take effect after a restart locally or a redeployment of the hosted agent.
+
+Exam preparation supports numbered modules and standalone courses using indexed
+materials. Modulbaukasten links are references only, not a live retrieval integration.
+Explained answers are permitted only after an attempt or explicit skip of a specific
+original question the agent generated earlier in the current conversation.
+Existing assignments, real exams, and retrieved solutions remain protected.
+
+## Reading the system prompt in Python
 
 ```python
 from pathlib import Path

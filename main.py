@@ -20,8 +20,8 @@ SKILL_DIR = Path(__file__).parent / "assets" / "skills"
 
 def required_env(*names: str) -> str:
     for name in names:
-        value = os.environ.get(name)
-        if value and not value.startswith("${"):
+        value = os.environ.get(name, "").strip()
+        if value and not value.startswith(("${", "<")):
             return value
     joined_names = ", ".join(names)
     raise RuntimeError(f"Missing required environment variable. Expected one of: {joined_names}")
@@ -40,10 +40,12 @@ def build_instructions() -> str:
         load_prompt("postpilot.system.md")
         + "\n\n"
         + load_skill("ict-campus-materials")
+        + "\n\n"
+        + load_skill("exam-preparation")
     )
 
 
-def main():
+def create_agent() -> Agent:
     project_endpoint = required_env("FOUNDRY_PROJECT_ENDPOINT", "PROJECT_ENDPOINT")
     credential = DefaultAzureCredential()
 
@@ -53,7 +55,7 @@ def main():
         credential=credential,
     )
 
-    agent = Agent(
+    return Agent(
         client=client,
         name="postpilot",
         description="Single-agent learning helper with optional ICT-Campus material search.",
@@ -61,12 +63,13 @@ def main():
         tools=[make_ict_campus_material_search_tool()],
         default_options={
             "store": False,
-            "reasoning": {"effort": "none"},
             "verbosity": "low",
         },
     )
 
-    server = ResponsesHostServer(agent)
+
+def main():
+    server = ResponsesHostServer(create_agent())
     server.run()
 
 

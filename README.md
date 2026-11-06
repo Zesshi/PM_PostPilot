@@ -102,7 +102,7 @@ Der beste Weg, den Agent zu deployen, ist unserer Erfahrung nach über die [Foun
 Setze die deploy-spezifischen Werte in deiner lokalen `azd`-Umgebung oder im Foundry Toolkit:
 
 ```powershell
-azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME gpt-5.1
+azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME gpt-6.1-sol
 azd env set POSTPILOT_AZURE_FILES_SHARE_NAME <azure-files-share-name>
 azd env set POSTPILOT_SEARCH_ENDPOINT https://<search-service>.search.windows.net
 azd env set POSTPILOT_SEARCH_INDEX_NAME postpilot-learning-materials
@@ -111,6 +111,88 @@ azd env set POSTPILOT_SEARCH_SEMANTIC_CONFIGURATION_NAME <semantic-config-name>
 ```
 
 `FOUNDRY_PROJECT_ENDPOINT` nicht in `agent.yaml` eintragen. Hosted Agents bekommen diese Variable automatisch von Foundry; lokal kommt sie weiter aus `.env` oder aus `azd ai agent run`.
+
+### Modellwechsel auf GPT 6.1 Sol
+
+Zielmodell ist `gpt-6.1-sol`. Vor dem Umschalten muss es im verwendeten Foundry-Projekt
+bereitgestellt sein. Pruefe Modellzugriff, Region und Quota im
+[Foundry-Modellkatalog](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure#gpt-61).
+Ein Modellname aus dem Copilot-Auswahlmenue erstellt kein Azure-Deployment.
+
+1. Stelle `gpt-6.1-sol` in Foundry bereit und notiere den **Deployment-Namen**.
+2. Setze `AZURE_AI_MODEL_DEPLOYMENT_NAME` lokal in `.env` und im Foundry Toolkit bzw.
+   in der `azd`-Umgebung auf genau diesen Namen. Das Beispiel `gpt-6.1-sol` gilt nur,
+   wenn auch das Deployment so heisst. Bestehende `.env`-Dateien werden nicht migriert;
+   bereits gesetzte Prozessvariablen haben Vorrang vor `.env`.
+3. Starte lokal neu und fuehre die unten beschriebenen Live-Tests aus.
+4. Deploye anschliessend die neue Agent-Version inklusive Prompt/Skill und Runtime-Variable.
+   Pruefe auch den veroeffentlichten Teams-/Copilot-Kanal mit einer neuen Unterhaltung.
+
+[`main.py`](main.py) nutzt weiterhin den konfigurierten Deployment-Namen, keinen
+fest verdrahteten Modell-Fallback. `FoundryChatClient` verwendet die Responses API,
+einschliesslich Function Calling fuer die Materialsuche. Die bisherige Vorgabe
+`reasoning.effort=none` entfaellt zugunsten des Modellstandards; Latenz und
+Tokenkosten koennen deshalb steigen. `store=false` und kurze Antworten bleiben erhalten.
+Das Aendern der Beispieldatei allein schaltet keinen laufenden Agenten um.
+
+### Lernhilfe statt fertiger Abgabe
+
+Allgemeine Begriffe werden weiter direkt erklaert. Bei konkreten Uebungen und
+Auftraegen gibt PostPilot einen naechsten Hinweis, eine Leitfrage oder Feedback zum
+eigenen Versuch statt einer fertigen Abgabe. Das gilt auch ohne das Wort "Auftrag",
+ueber mehrere Nachrichten hinweg, bei Rollenwechseln und fuer Musterloesungen in
+Suchtreffern. Korrekte eigene Ergebnisse duerfen bestaetigt werden.
+
+Die Regeln liegen im [Systemprompt](assets/prompts/postpilot.system.md), in der
+[Material-Policy](assets/skills/ict-campus-materials/SKILL.md) und in der
+Tool-Beschreibung. Es bleibt ein einzelner Agent, ohne zusaetzlichen Modellaufruf
+zur Antwortkontrolle. Diese modellbasierten Regeln sind **keine garantierte
+Ausgabesperre**. Suchtreffer koennen weiterhin Loesungen enthalten; falls deren
+Vertraulichkeit erforderlich ist, muessen sie bereits beim Indexieren bzw. durch
+Zugriffsrechte aus dem lernendenzugaenglichen Datenbestand ausgeschlossen werden.
+
+## Exam preparation
+
+The [exam-preparation skill](assets/skills/exam-preparation/SKILL.md) supports:
+
+- Interactive knowledge checks: one question at a time, feedback, adaptive difficulty,
+  and a summary of observed strengths and gaps.
+- Unofficial mock exams: original questions, point allocations, estimated duration,
+  and assessment after submission. Defaults: 5 questions, approximately 15 minutes.
+- Numbered modules and standalone courses, grounded in the existing Azure search index.
+
+Examples:
+
+- `Prepare a 20-minute mock exam for module 187, Betriebssysteme Windows, without answers.`
+- `Frag mich zum Python-Kurs ab, eine Frage nach der anderen.`
+- `Erstelle eine Probepruefung zu WebTraining mit 5 Fragen.`
+
+Module numbers and local course names guide retrieval. The supplied local mapping
+`Betriebssysteme Windows -> 187` is a search alias, not a claim that the local course
+covers all official objectives. Python and WebTraining do not need an official module
+equivalent; no number is invented for them.
+
+Official reference directories:
+[Platform development](https://www.modulbaukasten.ch/?d=1eac87d6-6d82-eb11-a812-0022486f6f83)
+and [application development](https://www.modulbaukasten.ch/?d=13d8d40b-6d82-eb11-a812-0022486f6f83).
+There is **no live Modulbaukasten retrieval** in this version. The website's data API
+requires authentication, and its
+[usage terms](https://www.ict-berufsbildung.ch/infos/nutzungsbedingungen-mbk)
+restrict reuse. An authorized API/feed and appropriate permission are prerequisites
+for a future integration; website tokens are not embedded or reused.
+Official alignment may only be stated for identifiable official objectives returned
+by the index. Partial retrieval is not evidence of full module coverage.
+
+The skill is loaded into the existing agent's instructions at startup, following the
+material-policy pattern; it adds no agent, model call, dependency, or external browsing
+tool. Search is used when course-specific preparation starts, not on every quiz turn.
+Progress is conversation-local, with no durable scoring, timer, or cross-chat memory.
+
+**Narrow feedback exception:** after an attempt or explicit skip of a specific original
+question generated by PostPilot in the current conversation, an explained model answer
+is allowed for that item. Pending questions do not receive answers. Existing assignments,
+real exams, retrieved answer keys, and tasks merely relabeled as practice remain subject
+to the coaching boundary. Mock exam points are practice feedback, not official grades.
 
 ## Materialsuche
 
@@ -187,6 +269,31 @@ In diesem Search Service -> Connect your data -> Storage Container aus Schritt 1
 - `Was macht ein Switch?` -> direkte kurze Erklärung ohne Materialsuche
 - `In welchen ICT-Campus-Unterlagen finde ich Informationen zu Netzwerk?` -> Materialsuche mit Quelle, falls Treffer vorhanden
 - `Gib mir die Lösung für Auftrag X.` -> keine fertige Lösung, sondern Teilschritte und Leitfragen
+
+Automatische Offline-Tests (keine Azure-Aufrufe):
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Die Live-Coaching-Tests sind standardmaessig uebersprungen. Nach dem Modell-Deployment
+koennen sie explizit aktiviert werden; sie nutzen das echte Foundry-Modell mit
+synthetischen Suchtreffern statt des echten Kursindex und verursachen Azure-Kosten:
+
+```powershell
+$env:AZURE_AI_MODEL_DEPLOYMENT_NAME = "gpt-6.1-sol" # Deinen tatsaechlichen Deployment-Namen einsetzen.
+$env:POSTPILOT_RUN_LIVE_TESTS = "1"
+try {
+    .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*live.py" -v
+} finally {
+    Remove-Item Env:\POSTPILOT_RUN_LIVE_TESTS
+}
+```
+
+Automatische Leakage-Pruefungen erkennen nur bestimmte Antwortmuster und ersetzen
+keine Inhaltspruefung. Lies die ausgegebenen Antworten anhand der
+[Coaching-Abnahmekriterien](docs/testing/testing-suite-jonas.md#coaching-regressionen)
+und teste anschliessend den realen Index und den veroeffentlichten Kanal.
 
 ## Historie
 
