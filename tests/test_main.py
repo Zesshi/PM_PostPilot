@@ -54,6 +54,17 @@ class RuntimeTests(unittest.TestCase):
         for trigger in ("mock exams", "knowledge checks", "standalone courses"):
             self.assertIn(trigger, metadata)
 
+    def test_module_source_policy_uses_indexed_description_folder(self):
+        for text in (
+            main.load_prompt("postpilot.system.md"),
+            main.load_skill("ict-campus-materials"),
+            main.load_skill("exam-preparation"),
+        ):
+            self.assertIn("000 Modulbeschrieb", text)
+        skill = main.load_skill("exam-preparation")
+        self.assertIn("000 Modulbeschrieb 187", skill)
+        self.assertIn("not an enforced folder filter", skill)
+
     def test_instructions_match_question_language_and_preserve_original_quotes(self):
         instructions = main.build_instructions()
         self.assertIn("answer English questions in English and German questions in German", instructions)

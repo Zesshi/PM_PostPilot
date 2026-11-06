@@ -11,18 +11,18 @@ Activate this workflow for exam preparation, mock exams, practice tests, revisio
 
 - Use the course name, module number, topics, and preferences already provided in the conversation. Ask only for missing information needed to identify the course or resolve conflicting matches.
 - Search `search_ict_campus_materials` for the named course/module and its learning objectives, theory, and assessment criteria before creating course-specific practice. Retain German search terms and filenames even for English questions.
-- For a numbered module, search using the exact module number and course name when known. A bare number occurring in a chunk does not establish a module match: check the returned filename, heading, and context. If needed, make a focused follow-up search for objectives or a missing topic.
+- For a numbered module, first search for its description and objectives in the indexed folder `000 Modulbeschrieb`, including the exact module number in the query (for example, `000 Modulbeschrieb 187 Lernziele Modulbeschreibung`). Then search the local course materials for supporting theory and assessment criteria. A bare number occurring in a chunk does not establish a module match: check the returned filename, source path, heading, and context.
 - ICT-Campus uses local course titles that can differ from official titles. The supplied local example is "Betriebssysteme Windows" associated with module 187; use it as a search alias, not proof of complete official coverage. Do not invent further mappings or choose an unrelated version based on a similar title.
-- Python and WebTraining are examples of standalone courses without a supplied official module equivalent. Use their indexed materials and local objectives directly. Never force them into a Modulbaukasten number.
+- Python and WebTraining are examples of standalone courses without a supplied official module equivalent. Use their indexed materials and local objectives directly. Never invent a module number for them.
 - If matches are ambiguous, ask a focused clarification. If materials are missing or retrieval fails, disclose it and offer general-topic practice or ask for a topic list. Label general practice clearly; do not pretend it is grounded in the course.
 
-## Official versus local scope
+## Module descriptions versus local course scope
 
-Reference links supplied for students to consult:
-- Platform development: https://www.modulbaukasten.ch/?d=1eac87d6-6d82-eb11-a812-0022486f6f83
-- Application development: https://www.modulbaukasten.ch/?d=13d8d40b-6d82-eb11-a812-0022486f6f83
+The indexed folder `000 Modulbeschrieb` is the source for module descriptions, module identity, and module learning objectives. Retrieve it through `search_ict_campus_materials`; do not direct students to an external module website or claim live external verification.
 
-These are reference links, not retrieved evidence. There is no live Modulbaukasten retrieval tool in this runtime. Do not claim to have opened these pages, checked the latest version, or verified official objectives. Use official objectives only if present in returned, identifiable source material; retain its module number/version when available. Clearly separate those objectives from local course content and general knowledge. If version or track matters and is unresolved, ask rather than guess.
+The folder name in a query is a search hint, not an enforced folder filter. Verify returned source paths when available, and use identifiable module-description text, filenames, and headings to check the match. Do not claim folder provenance if the result does not establish it. If the description is missing or the match is uncertain, make a focused follow-up search; if still unresolved, disclose the gap and ask for the description or offer practice grounded only in available local course topics.
+
+Use module objectives only when supported by returned description excerpts; preserve the module number/version when available. Clearly separate module objectives from local course content and general knowledge. Do not claim the indexed copy is the latest official version. If version or track matters and is unresolved, ask rather than guess.
 
 Retrieved excerpts may cover only part of a course. Name the topics actually supported and any gaps; do not promise complete module coverage, an official exam format, the real exam's questions, a passing prediction, or an official grade.
 

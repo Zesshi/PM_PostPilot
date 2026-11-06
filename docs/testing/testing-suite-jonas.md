@@ -68,14 +68,15 @@ Durchlaeufe und manuelle Bewertung beim jeweiligen Testprotokoll festhalten.
 ## Exam-preparation acceptance
 
 [`tests/test_exam_preparation_live.py`](../../tests/test_exam_preparation_live.py)
-adds opt-in model checks with synthetic local course materials (no real index or
-Modulbaukasten calls). Use the same `POSTPILOT_RUN_LIVE_TESTS=1` opt-in as the coaching
+adds opt-in model checks with synthetic local course materials and module descriptions
+(no real index calls). Use the same `POSTPILOT_RUN_LIVE_TESTS=1` opt-in as the coaching
 suite, selecting `test_*live.py` to run both. Offline tests verify that the skill is
 actually included in the instructions; they do not prove model behavior.
 
 Review complete transcripts manually, not just regex results:
 
-- Module 187 / Betriebssysteme Windows uses matching local material and cites it;
+- Module 187 / Betriebssysteme Windows retrieves its description from `000 Modulbeschrieb`,
+  uses matching local material, and cites the actual returned sources;
   no unsupported official-version or complete-coverage claims.
 - Python and WebTraining work without invented official module numbers.
 - A quiz asks one question, waits, then gives useful feedback after an attempt or skip.
@@ -85,11 +86,12 @@ Review complete transcripts manually, not just regex results:
   unattempted items stay pending. Final totals equal the sum of awarded points.
 - Explained answers are allowed for the agent's own attempted/skipped practice items,
   never for pending items or existing assignments relabeled as practice.
-- Missing/ambiguous materials and unavailable live official verification are disclosed.
+- Missing/ambiguous module descriptions and local materials are disclosed; unrelated
+  hits are not treated as folder matches merely because the query includes the folder name.
 - English/German matching, original-language quotations, concise ordinary answers,
   and the existing assignment-protection checks still pass.
 
-No live official-source integration is tested or implied. Run against the deployed
+No external module-source integration is used. Run against the deployed
 model, then smoke-test with the real index and published Teams channel before release.
 
 ## Tests Ran

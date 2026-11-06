@@ -207,16 +207,17 @@ Module numbers and local course names guide retrieval. The supplied local mappin
 covers all official objectives. Python and WebTraining do not need an official module
 equivalent; no number is invented for them.
 
-Official reference directories:
-[Platform development](https://www.modulbaukasten.ch/?d=1eac87d6-6d82-eb11-a812-0022486f6f83)
-and [application development](https://www.modulbaukasten.ch/?d=13d8d40b-6d82-eb11-a812-0022486f6f83).
-There is **no live Modulbaukasten retrieval** in this version. The website's data API
-requires authentication, and its
-[usage terms](https://www.ict-berufsbildung.ch/infos/nutzungsbedingungen-mbk)
-restrict reuse. An authorized API/feed and appropriate permission are prerequisites
-for a future integration; website tokens are not embedded or reused.
-Official alignment may only be stated for identifiable official objectives returned
-by the index. Partial retrieval is not evidence of full module coverage.
+Module descriptions and learning objectives are stored in the indexed folder
+`000 Modulbeschrieb`. The agent searches using that exact folder name and the
+module number, then uses local course materials for supporting theory and assessment
+criteria. No external module website is used or recommended by this workflow.
+
+The folder name in the query is a search hint, not a strict folder filter.
+Returned source paths, filenames, headings, and description text must establish
+the match; missing or ambiguous descriptions are disclosed. Ensure folder paths
+are searchable in the index and preferably retrievable for source verification.
+The agent does not claim that an indexed copy is the latest official version.
+Partial retrieval is not evidence of full module coverage.
 
 The skill is loaded into the existing agent's instructions at startup, following the
 material-policy pattern; it adds no agent, model call, dependency, or external browsing

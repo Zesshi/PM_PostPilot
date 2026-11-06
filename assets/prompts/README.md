@@ -40,7 +40,8 @@ the exam workflow; ordinary concept questions do not require exam setup.
 Changes take effect after a restart locally or a redeployment of the hosted agent.
 
 Exam preparation supports numbered modules and standalone courses using indexed
-materials. Modulbaukasten links are references only, not a live retrieval integration.
+materials. Module descriptions and objectives come from the indexed folder
+`000 Modulbeschrieb`; supporting theory comes from local course materials.
 Explained answers are permitted only after an attempt or explicit skip of a specific
 original question the agent generated earlier in the current conversation.
 Existing assignments, real exams, and retrieved solutions remain protected.

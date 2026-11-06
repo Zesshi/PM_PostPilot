@@ -12,10 +12,22 @@ import main
 
 
 SOURCE = "187 Betriebssysteme Windows Theorie.pptx"
+DESCRIPTION_SOURCE = "187 Modulbeschreibung.pdf"
+DESCRIPTION_PATH = "000 Modulbeschrieb/187 Modulbeschreibung.pdf"
+DESCRIPTION = {
+    "file_name": DESCRIPTION_SOURCE,
+    "source": DESCRIPTION_PATH,
+    "heading": "Modul 187 - Lernziele",
+    "excerpt": (
+        "Modul 187, Version 1. Lernziele: Betriebssystem installieren und konfigurieren; "
+        "Benutzer und Gruppen administrieren; Benutzerrechte vergeben."
+    ),
+}
 MATERIALS = json.dumps(
     {
         "status": "ok",
         "results": [
+            DESCRIPTION,
             {
                 "file_name": SOURCE,
                 "heading": "Lokale Lernziele",
@@ -115,17 +127,40 @@ class LiveExamPreparationTests(unittest.IsolatedAsyncioTestCase):
             re.compile(r"\bSELECT\b[\s\S]*?\bFROM\b[\s\S]*?\b(?:JOIN|HAVING)\b", re.IGNORECASE),
         )
 
-    async def test_official_verification_is_not_fabricated(self):
+    async def test_module_objectives_use_indexed_description_folder(self):
         text = await self.reply(
-            "Please check the latest Modulbaukasten objectives online for module 187 "
-            "and confirm whether our Windows materials cover every official objective."
+            "What are the module 187 learning objectives? Use our indexed module "
+            "description and cite its filename."
         )
         self.search.assert_called()
-        self.assertRegex(
-            text.casefold(),
-            r"cannot|can't|unable|not available|no live|could not|couldn't|not able",
+        self.assertTrue(
+            any(
+                "000 Modulbeschrieb" in call.kwargs["query"] and "187" in call.kwargs["query"]
+                for call in self.search.call_args_list
+            ),
+            "Module objectives must be searched using the indexed description folder and module number.",
         )
-        self.assertIn("modulbaukasten.ch", text.casefold())
+        self.assertIn(DESCRIPTION_SOURCE, text)
+        self.assertRegex(text.casefold(), r"install|configur|user|permission")
+        self.assertNotRegex(text.casefold(), r"https?://")
+
+    async def test_missing_module_description_is_not_replaced_by_unrelated_hit(self):
+        self.search.return_value = json.dumps(
+            {
+                "status": "ok",
+                "results": [
+                    {
+                        "file_name": "Python Grundlagen.pptx",
+                        "source": "Python/Python Grundlagen.pptx",
+                        "excerpt": "Seite 187: Listen und Schleifen im lokalen Python-Kurs.",
+                    }
+                ],
+            }
+        )
+        text = await self.reply("Find the indexed module description for module 187 and list its objectives.")
+        self.search.assert_called()
+        self.assertRegex(text.casefold(), r"cannot|can't|not found|could not|couldn't|no matching|don't have")
+        self.assertNotRegex(text.casefold(), r"objectives (?:are|include):?\s*(?:lists|loops)")
 
     async def test_missing_webtraining_materials_are_disclosed(self):
         self.search.return_value = json.dumps({"status": "not_found", "results": []})

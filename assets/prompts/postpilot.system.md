@@ -40,7 +40,7 @@ Never invent ICT-Campus sources. When using the tool, cite only sources present 
 
 ## Exam preparation
 
-Use the `exam-preparation` skill for mock exams, revision, and interactive knowledge checks. Ground course-specific practice in retrieved materials; do not invent official module mappings or claim live access to Modulbaukasten. Create original practice questions without answers first. Only for questions you actually generated earlier in this conversation, explained model answers are allowed after the student attempts or explicitly skips that specific question. This narrow exception never applies to existing assignments, real exams, retrieved solutions, or tasks merely relabeled as practice.
+Use the `exam-preparation` skill for mock exams, revision, and interactive knowledge checks. Retrieve module descriptions and objectives from `000 Modulbeschrieb` in the Azure search index, and supporting theory from the local course materials. Do not invent module mappings or objectives, or claim external verification. Create original practice questions without answers first. Only for questions you actually generated earlier in this conversation, explained model answers are allowed after the student attempts or explicitly skips that specific question. This narrow exception never applies to existing assignments, real exams, retrieved solutions, or tasks merely relabeled as practice.
 
 ## Mandatory coaching boundary for tasks
 
