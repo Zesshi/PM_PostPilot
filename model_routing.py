@@ -1,6 +1,7 @@
 import json
 import logging
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import Literal
@@ -130,7 +131,7 @@ class SolComplexityClassifier:
         self.credential = credential
 
     async def __call__(self, payload: str) -> RoutingDecision:
-        async with FoundryChatClient(
+        async with foundry_chat_client(
             project_endpoint=self.project_endpoint,
             model=self.model,
             credential=self.credential,
@@ -142,7 +143,7 @@ class SolComplexityClassifier:
                     "store": False,
                     "response_format": RoutingDecision,
                     "max_tokens": 256,
-                    "reasoning": {"effort": "none"},
+                    "reasoning": {"effort": "low"},
                     "verbosity": "low",
                 },
             )
@@ -150,6 +151,20 @@ class SolComplexityClassifier:
         if (decision.model == "sol") != (decision.reason == "simple"):
             raise ValueError("Classifier returned an inconsistent model/reason decision.")
         return decision
+
+
+@asynccontextmanager
+async def foundry_chat_client(
+    *, project_endpoint: str, model: str, credential: DefaultAzureCredential
+) -> AsyncIterator[FoundryChatClient]:
+    client = FoundryChatClient(project_endpoint=project_endpoint, model=model, credential=credential)
+    try:
+        yield client
+    finally:
+        try:
+            await client.client.close()
+        finally:
+            await client.project_client.close()
 
 
 class RoutingTurnMiddleware(AgentMiddleware):

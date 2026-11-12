@@ -1,10 +1,10 @@
 """Opt-in semantic routing checks against the deployed Sol classifier."""
 
+import asyncio
 import os
 import unittest
 
 from agent_framework import Message
-from agent_framework.foundry import FoundryChatClient
 from azure.identity import DefaultAzureCredential
 
 import main
@@ -16,6 +16,20 @@ import model_routing as routing
     "Requires a deployed Foundry Sol model and explicit opt-in; incurs Azure charges.",
 )
 class LiveModelRoutingTests(unittest.IsolatedAsyncioTestCase):
+    async def test_subnetting_visual_request_streams(self):
+        async with main.create_agent() as agent:
+            response = await asyncio.wait_for(
+                agent.run(
+                    "Can you give me an explanation of how subnetting works, "
+                    "make sure to add a screenshot explaining it",
+                    stream=True,
+                ).get_final_response(),
+                timeout=180,
+            )
+        self.assertTrue(response.text.strip(), "The streamed agent response was empty.")
+        self.assertRegex(response.text.casefold(), r"subnet|network|cidr")
+        print(f"\nSUBNETTING RESPONSE: {response.text}", flush=True)
+
     async def test_both_configured_deployments_respond(self):
         endpoint = main.required_env("FOUNDRY_PROJECT_ENDPOINT", "PROJECT_ENDPOINT")
         models = (
@@ -24,7 +38,7 @@ class LiveModelRoutingTests(unittest.IsolatedAsyncioTestCase):
         )
         for model in models:
             with self.subTest(model=model):
-                async with FoundryChatClient(
+                async with routing.foundry_chat_client(
                     project_endpoint=endpoint, model=model, credential=DefaultAzureCredential()
                 ) as client:
                     response = await client.get_response(

@@ -176,7 +176,7 @@ up to four recent user/assistant messages (up to 4,000 characters combined). Lon
 texts retain the beginning and end, with an omission marker; classification is
 probabilistic and can miss complexity, particularly in omitted sections. System
 instructions, tool results, and binary attachment contents are not sent to the
-classifier. The classifier is tool-free, uses Sol with no reasoning and a 256-token
+classifier. The classifier is tool-free, uses Sol with low reasoning effort and a 256-token
 output limit, and returns a validated structured decision. This adds a Sol API call
 and latency to each text turn; actual savings depend on the request mix.
 

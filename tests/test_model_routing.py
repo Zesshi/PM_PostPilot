@@ -210,12 +210,19 @@ class RoutingIntegrationTests(unittest.IsolatedAsyncioTestCase):
 
 
 class ClassifierTests(unittest.IsolatedAsyncioTestCase):
-    async def test_classifier_is_sol_only_tool_free_and_bounded(self):
-        client = AsyncMock()
-        client.get_response.return_value = ChatResponse(
-            messages=[Message("assistant", ['{"model":"astra","reason":"complexity"}'])]
+    def make_client(self, response=None):
+        client = FoundryChatClient(
+            project_endpoint="https://example.test/api/projects/test", model="sol", credential=Mock()
         )
-        client.__aenter__.return_value = client
+        client.get_response = AsyncMock(return_value=response)
+        client.client.close = AsyncMock()
+        client.project_client.close = AsyncMock()
+        return client
+
+    async def test_classifier_is_sol_only_tool_free_and_bounded(self):
+        client = self.make_client(ChatResponse(
+            messages=[Message("assistant", ['{"model":"astra","reason":"complexity"}'])]
+        ))
         classifier = routing.SolComplexityClassifier("https://example.test", "custom-sol", Mock())
         with patch.object(routing, "FoundryChatClient", return_value=client) as factory:
             decision = await classifier('{"current":{"text":"difficult task"}}')
@@ -226,17 +233,28 @@ class ClassifierTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("tools", options)
         self.assertFalse(options["store"])
         self.assertEqual(options["max_tokens"], 256)
-        client.__aexit__.assert_awaited_once()
+        self.assertEqual(options["reasoning"], {"effort": "low"})
+        client.client.close.assert_awaited_once()
+        client.project_client.close.assert_awaited_once()
 
     async def test_invalid_or_inconsistent_classification_is_rejected(self):
         for text in ('not json', '{"model":"unknown","reason":"simple"}', '{"model":"sol","reason":"widget"}'):
             with self.subTest(text=text):
-                client = AsyncMock()
-                client.__aenter__.return_value = client
-                client.get_response.return_value = ChatResponse(messages=[Message("assistant", [text])])
+                client = self.make_client(ChatResponse(messages=[Message("assistant", [text])]))
                 with patch.object(routing, "FoundryChatClient", return_value=client):
                     with self.assertRaises((ValueError, ValidationError)):
                         await routing.SolComplexityClassifier("https://example.test", "sol", Mock())("request")
+                client.client.close.assert_awaited_once()
+                client.project_client.close.assert_awaited_once()
+
+    async def test_classifier_closes_clients_after_provider_error(self):
+        client = self.make_client()
+        client.get_response.side_effect = RuntimeError("provider unavailable")
+        with patch.object(routing, "FoundryChatClient", return_value=client):
+            with self.assertRaisesRegex(RuntimeError, "provider unavailable"):
+                await routing.SolComplexityClassifier("https://example.test", "sol", Mock())("request")
+        client.client.close.assert_awaited_once()
+        client.project_client.close.assert_awaited_once()
 
 
 if __name__ == "__main__":

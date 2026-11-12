@@ -113,6 +113,9 @@ checks both configured deployments and semantic decisions against real Sol. Set
 `POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME` in addition to the existing Sol deployment
 before running `test_*live.py` with `POSTPILOT_RUN_LIVE_TESTS=1`. These tests incur
 Azure charges and do not simulate widget rendering or increase file-upload limits.
+The streaming subnetting/screenshot request also exercises the real classifier and
+generation path; the current agent offers a text diagram, not a generated image.
+The configured Sol deployment must support structured output and low reasoning effort.
 
 Before release, inspect `model_routing` INFO logs in the actual published Copilot
 channel. Confirm simple concepts use Sol, substantive complexity/widget work uses
