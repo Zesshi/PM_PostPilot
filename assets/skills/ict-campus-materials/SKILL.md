@@ -3,7 +3,7 @@ name: ict-campus-materials
 description: Use the ICT-Campus material search tool only when course sources are needed.
 ---
 
-Use `search_ict_campus_materials` for explicit questions about ICT-Campus slides, assignments, assessment, exams, sources, course materials, or a named course file.
+Apply `usage-boundaries` first; do not search for prohibited deliverables or off-topic content. Use `search_ict_campus_materials` for allowed explicit questions about ICT-Campus slides, assignments, assessment, exams, sources, course materials, or a named course file. Existing IT presentations may be read as sources, not generated or rewritten into a finished deck.
 
 For ordinary questions about IT fundamentals, answer first without the tool and only offer to look up course materials.
 

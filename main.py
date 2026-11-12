@@ -10,6 +10,7 @@ from azure.identity import DefaultAzureCredential
 from dotenv import load_dotenv
 
 from document_retrieval import make_ict_campus_material_search_tool
+from model_routing import ModelRoutingMiddleware, RoutingTurnMiddleware, SolComplexityClassifier
 
 # Load environment variables from .env file
 load_dotenv(dotenv_path=Path(__file__).with_name(".env"))
@@ -42,16 +43,22 @@ def build_instructions() -> str:
         + load_skill("ict-campus-materials")
         + "\n\n"
         + load_skill("exam-preparation")
+        + "\n\n"
+        + load_skill("usage-boundaries")
     )
 
 
 def create_agent() -> Agent:
     project_endpoint = required_env("FOUNDRY_PROJECT_ENDPOINT", "PROJECT_ENDPOINT")
+    sol_model = required_env("AZURE_AI_MODEL_DEPLOYMENT_NAME", "MODEL_DEPLOYMENT_NAME")
+    astra_model = required_env("POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME")
+    if sol_model == astra_model:
+        raise RuntimeError("Sol and Astra must use different model deployment names.")
     credential = DefaultAzureCredential()
 
     client = FoundryChatClient(
         project_endpoint=project_endpoint,
-        model=required_env("AZURE_AI_MODEL_DEPLOYMENT_NAME", "MODEL_DEPLOYMENT_NAME"),
+        model=sol_model,
         credential=credential,
     )
 
@@ -61,6 +68,14 @@ def create_agent() -> Agent:
         description="Single-agent learning helper with optional ICT-Campus material search.",
         instructions=build_instructions(),
         tools=[make_ict_campus_material_search_tool()],
+        middleware=[
+            RoutingTurnMiddleware(),
+            ModelRoutingMiddleware(
+                sol_model,
+                astra_model,
+                SolComplexityClassifier(project_endpoint, sol_model, credential),
+            ),
+        ],
         default_options={
             "store": False,
             "verbosity": "low",

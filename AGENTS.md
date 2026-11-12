@@ -39,6 +39,12 @@ graph TD
 
 Es gibt keine Orchestrierung, keine Experten-Agenten und keinen GroupChat mehr. Didaktik, Quellenumgang und Auftrags-Guardrails sind Verhalten des einen Agenten.
 
+Der eine Agent nutzt Sol als Standardmodell und Astra fuer komplexe Anfragen.
+`model_routing.py` waehlt das Modell pro Turn: Bilder und mehr als 20 angehaengte
+Dateien direkt zu Astra, sonst eine kurze Sol-Klassifikation. Das Modell bleibt
+innerhalb eines Turns inklusive Tool-Aufrufen gleich; beide Modelle verwenden
+dieselben Instruktionen und Tools. Dies fuehrt keine Experten-Agenten ein.
+
 ## Daten- und Dokumentquellen
 
 Das System arbeitet dokumentenzentriert, wenn Kursbezug, Aufgabenbezug oder Belegpflicht relevant sind. Es soll keine Quellen vortaeuschen und nicht behaupten, eine Aussage stehe in den ICT-Campus-Unterlagen, wenn sie dort nicht belegt ist.
@@ -94,6 +100,12 @@ Der aktive Systemprompt liegt in:
 Die minimale Material-Policy liegt in:
 
 - `assets/skills/ict-campus-materials/SKILL.md`
+
+Die immer geladenen Nutzungsgrenzen liegen in
+[`usage-boundaries`](assets/skills/usage-boundaries/SKILL.md): nur IT-Themen,
+maximal 150 generierte Codezeilen pro Antwort, keine Codebases/Scaffolds, keine
+fachfremden Bilder und keine Praesentationen/Slide-Bilder. Sie gelten fuer beide
+Modelle und auch bei Feedback zu selbst erstellten Probepruefungen.
 
 Der aktive Runtime-Einstieg ist:
 

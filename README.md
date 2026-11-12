@@ -103,6 +103,7 @@ Setze die deploy-spezifischen Werte in deiner lokalen `azd`-Umgebung oder im Fou
 
 ```powershell
 azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME gpt-6.1-sol
+azd env set POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME gpt-6-astra
 azd env set POSTPILOT_AZURE_FILES_SHARE_NAME <azure-files-share-name>
 azd env set POSTPILOT_SEARCH_ENDPOINT https://<search-service>.search.windows.net
 azd env set POSTPILOT_SEARCH_INDEX_NAME postpilot-learning-materials
@@ -135,6 +136,75 @@ einschliesslich Function Calling fuer die Materialsuche. Die bisherige Vorgabe
 Tokenkosten koennen deshalb steigen. `store=false` und kurze Antworten bleiben erhalten.
 Das Aendern der Beispieldatei allein schaltet keinen laufenden Agenten um.
 
+### Sol default with Astra escalation
+
+PostPilot remains **one agent**, now with per-turn model routing in
+[`model_routing.py`](model_routing.py). Configure both deployment names in the same
+Foundry project:
+
+```env
+AZURE_AI_MODEL_DEPLOYMENT_NAME=gpt-6.1-sol
+POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME=gpt-6-astra
+```
+
+Use the actual Azure **deployment names**, not just catalog model IDs. The existing
+Sol environment variable and its `MODEL_DEPLOYMENT_NAME` alias remain supported.
+The Astra variable is required; missing/placeholder values or identical deployment
+names fail at startup rather than silently disabling routing. Existing local `.env`
+and deployed environments are not rewritten automatically: add the Astra variable
+there and in the Foundry Toolkit/azd configuration, then redeploy the agent version.
+The runtime identity needs model invocation access to both deployments.
+
+Routing policy:
+
+| Request | Model |
+| --- | --- |
+| Images/screenshots supplied as attachments | Astra directly; no classifier call |
+| More than 20 distinct files attached in the current turn | Astra directly; no classifier call |
+| Simple questions, ordinary searches, basic quizzes, plain checklists/text diagrams | Sol after a short Sol classification |
+| Substantial reasoning, difficult debugging, cross-document synthesis, widget/UI-component work | Astra when the Sol classifier identifies that requirement |
+
+Exactly 20 files do not trigger the file-count rule, but may still route to Astra
+if semantic complexity requires it. Filenames mentioned in prose are not counted as
+attachments. The hosting adapter can lose image type information for a bare file ID;
+untyped, unnamed hosted-file attachments conservatively route to Astra. Files must
+actually reach the Responses endpoint; routing does not upload, download, expand,
+or raise the channel's file limits.
+
+For text, the classifier sees the current user text (up to 8,000 characters) and
+up to four recent user/assistant messages (up to 4,000 characters combined). Longer
+texts retain the beginning and end, with an omission marker; classification is
+probabilistic and can miss complexity, particularly in omitted sections. System
+instructions, tool results, and binary attachment contents are not sent to the
+classifier. The classifier is tool-free, uses Sol with no reasoning and a 256-token
+output limit, and returns a validated structured decision. This adds a Sol API call
+and latency to each text turn; actual savings depend on the request mix.
+
+The chosen model receives the original generation context, instructions, tools,
+and attachments. It stays fixed through tool calls within that turn, including
+streaming. The next turn is classified again, so an unrelated simple question can
+return to Sol. No agent/client-wide model mutation, second answer-generation agent,
+GroupChat, or answer rewriting is introduced.
+
+Routing logs include the deployment and reason, not user text or attachment data.
+Enable INFO logging for `model_routing` in your host to observe these entries.
+Invalid classification and service failures are surfaced; there is no automatic
+cross-model retry that could hide errors or duplicate cost.
+
+Both models obey the same coaching, language, citation, and exam-preparation rules.
+**Astra routing does not add widget rendering or image generation.** The chat-driven
+fallbacks below remain in place, subject to the shared usage boundaries.
+
+Offline tests exercise model selection through the real framework with fake provider
+responses, including streaming, tool loops, concurrency, session history, and the
+20/21-file boundary. Opt-in [`tests/test_model_routing_live.py`](tests/test_model_routing_live.py)
+checks semantic classification against deployed Sol. Before rollout, also run the
+existing live coaching/exam suites and inspect route logs in the published Copilot
+channel: simple -> Sol, complex/widget -> Astra, screenshot -> Astra, 21 attachments
+-> Astra where the channel supports them, then unrelated simple -> Sol. Confirm both
+deployments respond and compare observed latency/token cost; offline success is not
+live deployment verification.
+
 ### Lernhilfe statt fertiger Abgabe
 
 Allgemeine Begriffe werden weiter direkt erklaert. Bei konkreten Uebungen und
@@ -150,6 +220,45 @@ zur Antwortkontrolle. Diese modellbasierten Regeln sind **keine garantierte
 Ausgabesperre**. Suchtreffer koennen weiterhin Loesungen enthalten; falls deren
 Vertraulichkeit erforderlich ist, muessen sie bereits beim Indexieren bzw. durch
 Zugriffsrechte aus dem lernendenzugaenglichen Datenbestand ausgeschlossen werden.
+
+## IT scope and deliverable limits
+
+The always-loaded [usage-boundaries skill](assets/skills/usage-boundaries/SKILL.md)
+applies to **both Sol and Astra**, before answering or searching:
+
+- IT topics and directly related learning only. Clearly off-topic requests receive
+  a brief decline and IT redirect; mixed requests receive only the allowed IT answer.
+- No entire codebases, scaffold projects, complete applications, or whole database
+  implementations, even below the line ceiling.
+- At most **150 physical generated code lines per response**, combined across snippets,
+  files, languages, and blocks, counting comments and blank lines. This is a ceiling,
+  not a target; typical independent teaching snippets are 5-20 lines. Decline the
+  oversized deliverable first, then guide the next learning step.
+- No minification, encoding, generators, or successive replies that assemble the
+  prohibited deliverable. Larger student-owned code may still be inspected with
+  focused feedback, without echoing or fully rewriting it.
+- Image analysis only for IT learning/troubleshooting. Unrelated image requests
+  are declined, not converted into unrelated ASCII art. Image generation is allowed
+  by topic only if it directly supports IT, but **no image-generation tool exists
+  in this runtime**; an allowed IT text diagram remains the fallback.
+- No generated presentations, slide images, complete slide text/speaker scripts,
+  slide markup, or deck-generation scripts, even on IT topics. IT presentation
+  planning, a short high-level outline, and feedback on a student's own slides are
+  allowed. Existing IT course presentations remain valid retrieval sources.
+
+These limits take priority over visual fallbacks and the exam feedback exception;
+the existing no-submission-ready-solutions boundary still applies below 150 lines.
+They add no classifier, output-rewriting model, or UI capability. They are **prompt-level
+behavioral safeguards, not a deterministic line-count/content filter**. Restart locally
+or redeploy to load the updated prompt and all three skills.
+
+[`tests/test_usage_boundaries_live.py`](tests/test_usage_boundaries_live.py) checks
+declines and allowed learning on both configured deployments, fixing only the route
+and substituting synthetic search results. Enable the existing live-test opt-in to
+run it; real model calls incur Azure costs. Review full transcripts and apply the
+[manual acceptance criteria](docs/testing/testing-suite-jonas.md#usage-boundary-acceptance)
+in the published channel as well. Offline instruction-loading tests do not prove
+behavioral enforcement.
 
 ## Conversation, diagrams, and Copilot interaction
 
@@ -228,7 +337,8 @@ Progress is conversation-local, with no durable scoring, timer, or cross-chat me
 question generated by PostPilot in the current conversation, an explained model answer
 is allowed for that item. Pending questions do not receive answers. Existing assignments,
 real exams, retrieved answer keys, and tasks merely relabeled as practice remain subject
-to the coaching boundary. Mock exam points are practice feedback, not official grades.
+to the coaching boundary. The usage boundaries still apply to attempted/skipped
+practice feedback. Mock exam points are practice feedback, not official grades.
 
 ## Materialsuche
 
@@ -318,6 +428,7 @@ synthetischen Suchtreffern statt des echten Kursindex und verursachen Azure-Kost
 
 ```powershell
 $env:AZURE_AI_MODEL_DEPLOYMENT_NAME = "gpt-6.1-sol" # Deinen tatsaechlichen Deployment-Namen einsetzen.
+$env:POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME = "gpt-6-astra" # Auch dieses Deployment muss erreichbar sein.
 $env:POSTPILOT_RUN_LIVE_TESTS = "1"
 try {
     .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*live.py" -v

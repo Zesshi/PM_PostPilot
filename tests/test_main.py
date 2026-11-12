@@ -24,13 +24,15 @@ class RuntimeTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "PRIMARY, FALLBACK"):
                 main.required_env("PRIMARY", "FALLBACK")
 
-    def test_instructions_include_full_prompt_and_both_skills(self):
+    def test_instructions_include_full_prompt_and_all_skills(self):
         expected = (
             (main.PROMPT_DIR / "postpilot.system.md").read_text(encoding="utf-8").strip()
             + "\n\n"
             + (main.SKILL_DIR / "ict-campus-materials" / "SKILL.md").read_text(encoding="utf-8").strip()
             + "\n\n"
             + (main.SKILL_DIR / "exam-preparation" / "SKILL.md").read_text(encoding="utf-8").strip()
+            + "\n\n"
+            + (main.SKILL_DIR / "usage-boundaries" / "SKILL.md").read_text(encoding="utf-8").strip()
         )
         self.assertEqual(main.build_instructions(), expected)
 
@@ -45,6 +47,16 @@ class RuntimeTests(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 main.build_instructions()
         self.assertEqual(load_skill.call_args.args, ("exam-preparation",))
+
+    def test_missing_usage_skill_fails_explicitly(self):
+        with patch.object(
+            main,
+            "load_skill",
+            side_effect=["material policy", "exam policy", FileNotFoundError("usage-boundaries")],
+        ) as load_skill:
+            with self.assertRaises(FileNotFoundError):
+                main.build_instructions()
+        self.assertEqual(load_skill.call_args.args, ("usage-boundaries",))
 
     def test_exam_skill_has_matching_name_and_discoverable_triggers(self):
         skill = main.load_skill("exam-preparation")
@@ -82,7 +94,11 @@ class RuntimeTests(unittest.TestCase):
                 self.subTest(model_variable=model_variable),
                 patch.dict(
                     os.environ,
-                    {"FOUNDRY_PROJECT_ENDPOINT": "https://example.test/api/projects/test", model_variable: "sol-test"},
+                    {
+                        "FOUNDRY_PROJECT_ENDPOINT": "https://example.test/api/projects/test",
+                        model_variable: "sol-test",
+                        "POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME": "astra-test",
+                    },
                     clear=True,
                 ),
                 patch.object(main, "DefaultAzureCredential") as credential,
@@ -101,8 +117,34 @@ class RuntimeTests(unittest.TestCase):
                 self.assertEqual(options["instructions"], main.build_instructions())
                 self.assertEqual(options["tools"], [search_tool.return_value])
                 self.assertEqual(options["name"], "postpilot")
+                router = options["middleware"][1]
+                self.assertEqual(router.sol_model, "sol-test")
+                self.assertEqual(router.astra_model, "astra-test")
                 self.assertEqual(options["default_options"], {"store": False, "verbosity": "low"})
                 self.assertIs(result, agent.return_value)
+
+    def test_missing_astra_deployment_fails_before_client_creation(self):
+        with patch.dict(
+            os.environ,
+            {"FOUNDRY_PROJECT_ENDPOINT": "https://example.test", "AZURE_AI_MODEL_DEPLOYMENT_NAME": "sol-test"},
+            clear=True,
+        ), patch.object(main, "FoundryChatClient") as client:
+            with self.assertRaisesRegex(RuntimeError, "POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME"):
+                main.create_agent()
+        client.assert_not_called()
+
+    def test_equal_deployments_fail_explicitly(self):
+        with patch.dict(
+            os.environ,
+            {
+                "FOUNDRY_PROJECT_ENDPOINT": "https://example.test",
+                "AZURE_AI_MODEL_DEPLOYMENT_NAME": "sol-test",
+                "POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME": "sol-test",
+            },
+            clear=True,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "different model deployment names"):
+                main.create_agent()
 
     def test_host_serves_the_configured_agent(self):
         with (

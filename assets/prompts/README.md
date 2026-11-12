@@ -22,6 +22,7 @@ Reasons:
 - Clarification: ask one focused question and wait when missing context would change the answer; do not interrogate students about clear concept questions.
 - Visuals: use small labeled plain-text diagrams for flows and relationships when helpful. This runtime has no configured image renderer.
 - Activities: demos and numbered checklists are chat-driven, not clickable UI controls. Track updates only within the visible conversation.
+- Usage boundaries: IT-only help; no codebases/scaffolds; at most 150 aggregate physical code lines per response (normally much less); no unrelated imagery or generated presentations/slide images. These rules also apply to generated-practice feedback.
 
 English instructions are a maintainability choice, not a guarantee of better model behavior.
 The coaching boundary applies regardless of response language. Validate behavior on the
@@ -32,11 +33,15 @@ target model using the [coaching regressions](../../docs/testing/testing-suite-j
 - [System prompt](postpilot.system.md).
 - [Material policy](../skills/ict-campus-materials/SKILL.md).
 - [Exam preparation](../skills/exam-preparation/SKILL.md).
+- [Usage boundaries](../skills/usage-boundaries/SKILL.md).
 
-The runtime combines the system prompt and both skills in [`build_instructions`](../../main.py).
+The runtime combines the system prompt and all three skills in [`build_instructions`](../../main.py).
 As with the existing material policy, skill text is loaded at startup, not discovered
 automatically by Foundry or VS Code. Its trigger rules determine when the agent follows
 the exam workflow; ordinary concept questions do not require exam setup.
+The usage-boundaries skill applies on every turn, not only when a trigger is mentioned,
+and is shared by Sol and Astra. It limits generated output, not how much student-owned
+code may be inspected. Small snippets cannot be accumulated into a prohibited deliverable.
 Changes take effect after a restart locally or a redeployment of the hosted agent.
 
 Exam preparation supports numbered modules and standalone courses using indexed
@@ -45,6 +50,11 @@ materials. Module descriptions and objectives come from the indexed folder
 Explained answers are permitted only after an attempt or explicit skip of a specific
 original question the agent generated earlier in the current conversation.
 Existing assignments, real exams, and retrieved solutions remain protected.
+Presentation advice and analysis of existing IT slides are allowed; finished decks,
+slide content, and slide-generation workarounds are not. IT image analysis remains
+allowed, but the runtime still has no image-generation tool. These are model instructions,
+not a deterministic output filter; use the [usage-policy acceptance checks](../../docs/testing/testing-suite-jonas.md#usage-boundary-acceptance)
+on both deployments before release.
 
 ## Reading the system prompt in Python
 
