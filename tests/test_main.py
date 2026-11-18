@@ -84,9 +84,9 @@ class RuntimeTests(unittest.TestCase):
         self.assertIn("Keep direct quotations verbatim in the document's original language", instructions)
         self.assertIn("preserving German search terms", instructions)
 
-    def test_example_targets_sol_deployment(self):
+    def test_example_targets_astra_deployment(self):
         example = dotenv_values(main.PROMPT_DIR.parent.parent / ".env.example")
-        self.assertEqual(example["AZURE_AI_MODEL_DEPLOYMENT_NAME"], "gpt-6.1-sol")
+        self.assertEqual(example["AZURE_AI_MODEL_DEPLOYMENT_NAME"], "gpt-6.2-astra")
 
     def test_agent_wires_configured_model_instructions_and_search(self):
         for model_variable in ("AZURE_AI_MODEL_DEPLOYMENT_NAME", "MODEL_DEPLOYMENT_NAME"):
@@ -96,8 +96,7 @@ class RuntimeTests(unittest.TestCase):
                     os.environ,
                     {
                         "FOUNDRY_PROJECT_ENDPOINT": "https://example.test/api/projects/test",
-                        model_variable: "sol-test",
-                        "POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME": "astra-test",
+                        model_variable: "my-astra-deployment",
                     },
                     clear=True,
                 ),
@@ -110,41 +109,26 @@ class RuntimeTests(unittest.TestCase):
 
                 client.assert_called_once_with(
                     project_endpoint="https://example.test/api/projects/test",
-                    model="sol-test",
+                    model="my-astra-deployment",
                     credential=credential.return_value,
                 )
                 options = agent.call_args.kwargs
                 self.assertEqual(options["instructions"], main.build_instructions())
                 self.assertEqual(options["tools"], [search_tool.return_value])
                 self.assertEqual(options["name"], "postpilot")
-                router = options["middleware"][1]
-                self.assertEqual(router.sol_model, "sol-test")
-                self.assertEqual(router.astra_model, "astra-test")
-                self.assertEqual(options["default_options"], {"store": False, "verbosity": "low"})
+                self.assertNotIn("middleware", options)
+                self.assertEqual(options["default_options"], {"store": False})
                 self.assertIs(result, agent.return_value)
 
-    def test_missing_astra_deployment_fails_before_client_creation(self):
+    def test_missing_model_deployment_fails_before_client_creation(self):
         with patch.dict(
             os.environ,
-            {"FOUNDRY_PROJECT_ENDPOINT": "https://example.test", "AZURE_AI_MODEL_DEPLOYMENT_NAME": "sol-test"},
+            {"FOUNDRY_PROJECT_ENDPOINT": "https://example.test"},
             clear=True,
         ), patch.object(main, "FoundryChatClient") as client:
-            with self.assertRaisesRegex(RuntimeError, "POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME"):
+            with self.assertRaisesRegex(RuntimeError, "AZURE_AI_MODEL_DEPLOYMENT_NAME"):
                 main.create_agent()
         client.assert_not_called()
-
-    def test_equal_deployments_fail_explicitly(self):
-        with patch.dict(
-            os.environ,
-            {
-                "FOUNDRY_PROJECT_ENDPOINT": "https://example.test",
-                "AZURE_AI_MODEL_DEPLOYMENT_NAME": "sol-test",
-                "POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME": "sol-test",
-            },
-            clear=True,
-        ):
-            with self.assertRaisesRegex(RuntimeError, "different model deployment names"):
-                main.create_agent()
 
     def test_host_serves_the_configured_agent(self):
         with (

@@ -39,8 +39,8 @@ The runtime combines the system prompt and all three skills in [`build_instructi
 As with the existing material policy, skill text is loaded at startup, not discovered
 automatically by Foundry or VS Code. Its trigger rules determine when the agent follows
 the exam workflow; ordinary concept questions do not require exam setup.
-The usage-boundaries skill applies on every turn, not only when a trigger is mentioned,
-and is shared by Sol and Astra. It limits generated output, not how much student-owned
+The usage-boundaries skill applies on every turn, not only when a trigger is mentioned.
+It limits generated output, not how much student-owned
 code may be inspected. Small snippets cannot be accumulated into a prohibited deliverable.
 Changes take effect after a restart locally or a redeployment of the hosted agent.
 
@@ -54,7 +54,7 @@ Presentation advice and analysis of existing IT slides are allowed; finished dec
 slide content, and slide-generation workarounds are not. IT image analysis remains
 allowed, but the runtime still has no image-generation tool. These are model instructions,
 not a deterministic output filter; use the [usage-policy acceptance checks](../../docs/testing/testing-suite-jonas.md#usage-boundary-acceptance)
-on both deployments before release.
+on the configured deployment before release.
 
 ## Reading the system prompt in Python
 

@@ -40,7 +40,7 @@ Trage danach die Werte in `.env` ein:
 
 ```env
 FOUNDRY_PROJECT_ENDPOINT=https://<foundry-resource>.services.ai.azure.com/api/projects/<project-name>
-AZURE_AI_MODEL_DEPLOYMENT_NAME=<dein-foundry-deployment-name>
+AZURE_AI_MODEL_DEPLOYMENT_NAME=gpt-6.2-astra
 POSTPILOT_AZURE_FILES_SHARE_NAME=<azure-files-share-name>
 POSTPILOT_SEARCH_ENDPOINT=https://<search-service>.search.windows.net
 POSTPILOT_SEARCH_INDEX_NAME=postpilot-learning-materials
@@ -102,8 +102,7 @@ Der beste Weg, den Agent zu deployen, ist unserer Erfahrung nach über die [Foun
 Setze die deploy-spezifischen Werte in deiner lokalen `azd`-Umgebung oder im Foundry Toolkit:
 
 ```powershell
-azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME gpt-6.1-sol
-azd env set POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME gpt-6.2-astra
+azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME gpt-6.2-astra
 azd env set POSTPILOT_AZURE_FILES_SHARE_NAME <azure-files-share-name>
 azd env set POSTPILOT_SEARCH_ENDPOINT https://<search-service>.search.windows.net
 azd env set POSTPILOT_SEARCH_INDEX_NAME postpilot-learning-materials
@@ -113,97 +112,22 @@ azd env set POSTPILOT_SEARCH_SEMANTIC_CONFIGURATION_NAME <semantic-config-name>
 
 `FOUNDRY_PROJECT_ENDPOINT` nicht in `agent.yaml` eintragen. Hosted Agents bekommen diese Variable automatisch von Foundry; lokal kommt sie weiter aus `.env` oder aus `azd ai agent run`.
 
-### Modellwechsel auf GPT 6.1 Sol
+### Ein Modell: GPT-6.2 Astra
 
-Zielmodell ist `gpt-6.1-sol`. Vor dem Umschalten muss es im verwendeten Foundry-Projekt
-bereitgestellt sein. Pruefe Modellzugriff, Region und Quota im
-[Foundry-Modellkatalog](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure#gpt-61).
-Ein Modellname aus dem Copilot-Auswahlmenue erstellt kein Azure-Deployment.
+[`main.py`](main.py) verwendet fuer jede Anfrage dasselbe Foundry-Deployment,
+auch bei Bildern, mehreren Dateien, Streaming und nach Aufrufen der Materialsuche.
+Es gibt keinen Klassifikationsaufruf und kein Ausweichmodell. Die Antwortlaenge
+steuert der Prompt: Das Astra-Deployment akzeptiert `text.verbosity=low` nicht.
 
-1. Stelle `gpt-6.1-sol` in Foundry bereit und notiere den **Deployment-Namen**.
-2. Setze `AZURE_AI_MODEL_DEPLOYMENT_NAME` lokal in `.env` und im Foundry Toolkit bzw.
-   in der `azd`-Umgebung auf genau diesen Namen. Das Beispiel `gpt-6.1-sol` gilt nur,
-   wenn auch das Deployment so heisst. Bestehende `.env`-Dateien werden nicht migriert;
-   bereits gesetzte Prozessvariablen haben Vorrang vor `.env`.
-3. Starte lokal neu und fuehre die unten beschriebenen Live-Tests aus.
-4. Deploye anschliessend die neue Agent-Version inklusive Prompt/Skill und Runtime-Variable.
-   Pruefe auch den veroeffentlichten Teams-/Copilot-Kanal mit einer neuen Unterhaltung.
+Zur Umstellung den **Deployment-Namen** von GPT-6.2 Astra in der lokalen `.env`
+und in der Foundry-Toolkit-/`azd`-Umgebung als `AZURE_AI_MODEL_DEPLOYMENT_NAME`
+setzen. Der Wert stand bisher in `POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME`; diese
+separate Variable wird nicht mehr gelesen. Bereits gesetzte Prozessvariablen
+haben Vorrang vor `.env`. Die Agent-Identitaet braucht Zugriff auf das Deployment.
 
-[`main.py`](main.py) nutzt weiterhin den konfigurierten Deployment-Namen, keinen
-fest verdrahteten Modell-Fallback. `FoundryChatClient` verwendet die Responses API,
-einschliesslich Function Calling fuer die Materialsuche. Die bisherige Vorgabe
-`reasoning.effort=none` entfaellt zugunsten des Modellstandards; Latenz und
-Tokenkosten koennen deshalb steigen. `store=false` und kurze Antworten bleiben erhalten.
-Das Aendern der Beispieldatei allein schaltet keinen laufenden Agenten um.
-
-### Sol default with Astra escalation
-
-PostPilot remains **one agent**, now with per-turn model routing in
-[`model_routing.py`](model_routing.py). Configure both deployment names in the same
-Foundry project:
-
-```env
-AZURE_AI_MODEL_DEPLOYMENT_NAME=gpt-6.1-sol
-POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME=gpt-6.2-astra
-```
-
-Use the actual Azure **deployment names**, not just catalog model IDs. The existing
-Sol environment variable and its `MODEL_DEPLOYMENT_NAME` alias remain supported.
-The Astra variable is required; missing/placeholder values or identical deployment
-names fail at startup rather than silently disabling routing. Existing local `.env`
-and deployed environments are not rewritten automatically: add the Astra variable
-there and in the Foundry Toolkit/azd configuration, then redeploy the agent version.
-The runtime identity needs model invocation access to both deployments.
-
-Routing policy:
-
-| Request | Model |
-| --- | --- |
-| Images/screenshots supplied as attachments | Astra directly; no classifier call |
-| More than 20 distinct files attached in the current turn | Astra directly; no classifier call |
-| Simple questions, ordinary searches, basic quizzes, plain checklists/text diagrams | Sol after a short Sol classification |
-| Substantial reasoning, difficult debugging, cross-document synthesis, widget/UI-component work | Astra when the Sol classifier identifies that requirement |
-
-Exactly 20 files do not trigger the file-count rule, but may still route to Astra
-if semantic complexity requires it. Filenames mentioned in prose are not counted as
-attachments. The hosting adapter can lose image type information for a bare file ID;
-untyped, unnamed hosted-file attachments conservatively route to Astra. Files must
-actually reach the Responses endpoint; routing does not upload, download, expand,
-or raise the channel's file limits.
-
-For text, the classifier sees the current user text (up to 8,000 characters) and
-up to four recent user/assistant messages (up to 4,000 characters combined). Longer
-texts retain the beginning and end, with an omission marker; classification is
-probabilistic and can miss complexity, particularly in omitted sections. System
-instructions, tool results, and binary attachment contents are not sent to the
-classifier. The classifier is tool-free, uses Sol with low reasoning effort and a 256-token
-output limit, and returns a validated structured decision. This adds a Sol API call
-and latency to each text turn; actual savings depend on the request mix.
-
-The chosen model receives the original generation context, instructions, tools,
-and attachments. It stays fixed through tool calls within that turn, including
-streaming. The next turn is classified again, so an unrelated simple question can
-return to Sol. No agent/client-wide model mutation, second answer-generation agent,
-GroupChat, or answer rewriting is introduced.
-
-Routing logs include the deployment and reason, not user text or attachment data.
-Enable INFO logging for `model_routing` in your host to observe these entries.
-Invalid classification and service failures are surfaced; there is no automatic
-cross-model retry that could hide errors or duplicate cost.
-
-Both models obey the same coaching, language, citation, and exam-preparation rules.
-**Astra routing does not add widget rendering or image generation.** The chat-driven
-fallbacks below remain in place, subject to the shared usage boundaries.
-
-Offline tests exercise model selection through the real framework with fake provider
-responses, including streaming, tool loops, concurrency, session history, and the
-20/21-file boundary. Opt-in [`tests/test_model_routing_live.py`](tests/test_model_routing_live.py)
-checks semantic classification against deployed Sol. Before rollout, also run the
-existing live coaching/exam suites and inspect route logs in the published Copilot
-channel: simple -> Sol, complex/widget -> Astra, screenshot -> Astra, 21 attachments
--> Astra where the channel supports them, then unrelated simple -> Sol. Confirm both
-deployments respond and compare observed latency/token cost; offline success is not
-live deployment verification.
+Die neue Agent-Version mit der geaenderten Konfiguration deployen und im
+veroeffentlichten Copilot-Kanal die Subnetting-Frage erneut testen. Erwartet
+werden eine Erklaerung und ein Textdiagramm, kein generiertes Screenshot-Bild.
 
 ### Lernhilfe statt fertiger Abgabe
 
@@ -224,7 +148,7 @@ Zugriffsrechte aus dem lernendenzugaenglichen Datenbestand ausgeschlossen werden
 ## IT scope and deliverable limits
 
 The always-loaded [usage-boundaries skill](assets/skills/usage-boundaries/SKILL.md)
-applies to **both Sol and Astra**, before answering or searching:
+applies on every turn, before answering or searching:
 
 - IT topics and directly related learning only. Clearly off-topic requests receive
   a brief decline and IT redirect; mixed requests receive only the allowed IT answer.
@@ -253,8 +177,8 @@ behavioral safeguards, not a deterministic line-count/content filter**. Restart 
 or redeploy to load the updated prompt and all three skills.
 
 [`tests/test_usage_boundaries_live.py`](tests/test_usage_boundaries_live.py) checks
-declines and allowed learning on both configured deployments, fixing only the route
-and substituting synthetic search results. Enable the existing live-test opt-in to
+declines and allowed learning on the configured deployment using synthetic search results.
+Enable the existing live-test opt-in to
 run it; real model calls incur Azure costs. Review full transcripts and apply the
 [manual acceptance criteria](docs/testing/testing-suite-jonas.md#usage-boundary-acceptance)
 in the published channel as well. Offline instruction-loading tests do not prove
@@ -427,8 +351,7 @@ koennen sie explizit aktiviert werden; sie nutzen das echte Foundry-Modell mit
 synthetischen Suchtreffern statt des echten Kursindex und verursachen Azure-Kosten:
 
 ```powershell
-$env:AZURE_AI_MODEL_DEPLOYMENT_NAME = "gpt-6.1-sol" # Deinen tatsaechlichen Deployment-Namen einsetzen.
-$env:POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME = "gpt-6.2-astra" # Auch dieses Deployment muss erreichbar sein.
+$env:AZURE_AI_MODEL_DEPLOYMENT_NAME = "gpt-6.2-astra" # Deinen tatsaechlichen Deployment-Namen einsetzen.
 $env:POSTPILOT_RUN_LIVE_TESTS = "1"
 try {
     .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*live.py" -v

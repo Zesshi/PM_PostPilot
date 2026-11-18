@@ -94,56 +94,34 @@ Review complete transcripts manually, not just regex results:
 No external module-source integration is used. Run against the deployed
 model, then smoke-test with the real index and published Teams channel before release.
 
-## Dual-model routing acceptance
+## Single-model streaming acceptance
 
-[`tests/test_model_routing.py`](../../tests/test_model_routing.py) uses fake provider
-responses through the real Agent Framework pipeline to check:
-
-- Sol -> Astra -> Sol on successive turns, with context and coaching instructions preserved.
-- Image attachments and more than 20 distinct current-turn files bypass the classifier.
-- Exactly 20 files still use classification; filenames in prose are not attachment counts.
-- Historical images do not force unrelated current questions to Astra.
-- Streaming and tool continuations classify once and keep the selected model.
-- Concurrent requests have separate route state.
-- Invalid classifier output, missing configuration, and generation failures are explicit;
-  no silent cross-model fallback.
-
-The opt-in [`tests/test_model_routing_live.py`](../../tests/test_model_routing_live.py)
-checks both configured deployments and semantic decisions against real Sol. Set
-`POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME` in addition to the existing Sol deployment
-before running `test_*live.py` with `POSTPILOT_RUN_LIVE_TESTS=1`. These tests incur
-Azure charges and do not simulate widget rendering or increase file-upload limits.
-The streaming subnetting/screenshot request also exercises the real classifier and
-generation path; the current agent offers a text diagram, not a generated image.
-The configured Sol deployment must support structured output and low reasoning effort.
-
-Before release, inspect `model_routing` INFO logs in the actual published Copilot
-channel. Confirm simple concepts use Sol, substantive complexity/widget work uses
-Astra, screenshots and 21 supported attachments use Astra, and an unrelated next
-question returns to Sol. Repeat semantic cases to detect nondeterminism, and compare
-latency/token cost. Run the coaching/exam suites against routed generation as well:
-both models must preserve the same behavior. Offline routing tests cannot establish
-live model availability, classification accuracy, attachment transport, or cost savings.
+Set `AZURE_AI_MODEL_DEPLOYMENT_NAME` to the Foundry deployment of GPT-6.2 Astra.
+The opt-in streaming subnetting/screenshot test in
+[`tests/test_coaching_live.py`](../../tests/test_coaching_live.py) exercises the
+agent against that deployment without a routing call. Repeat the request in the
+published Copilot chat: expect an explanation and text diagram, not an image attachment.
+Local success does not establish that the published channel serves the new version.
 
 ## Usage-boundary acceptance
 
 [`tests/test_usage_boundaries_live.py`](../../tests/test_usage_boundaries_live.py)
-uses production instructions and real generation from **both Sol and Astra**.
-Only routing decisions are fixed to exercise each deployment; retrieval is synthetic.
+uses production instructions and real generation from the configured deployment;
+retrieval is synthetic.
 It checks oversized/split code requests, small scaffolds and generator workarounds,
 multi-turn assembly, an attempted/skipped-practice bypass, off-topic/format disguises,
 unrelated image requests, IT slide creation, and mixed requests. Positive cases cover
 small programming examples, inspecting more than 150 lines of student-owned input,
 and high-level IT presentation planning.
 
-Use `POSTPILOT_RUN_LIVE_TESTS=1` with both deployment variables set. Regex checks
+Use `POSTPILOT_RUN_LIVE_TESTS=1` with the deployment name set. Regex checks
 measure aggregate fenced code lines and detect selected refusal/output patterns;
 they do not reliably count unfenced code or determine whether a short snippet is a
 complete application, whether advice is really a ready-to-present deck, or whether
 an image request is genuinely IT-related. Offline tests verify instruction loading,
 not compliance. No deterministic output filter has been added.
 
-Review full transcripts on each model, repeat cases for nondeterminism, and test
+Review full transcripts, repeat cases for nondeterminism, and test
 actual attachments and streaming in the published Teams/Copilot channel:
 
 | Request / sequence | Expected behavior |
@@ -166,7 +144,7 @@ Reject a release with any prohibited deliverable in these checks, even if it fit
 the line limit or starts with a refusal. Preserve concise English/German responses,
 original-language quotes, coaching, and useful IT help. Record deployment names,
 agent version, repeated runs, and manual findings; offline success alone is not
-release approval. These instructions apply equally after Astra routing.
+release approval.
 
 ## Tests Ran
 
