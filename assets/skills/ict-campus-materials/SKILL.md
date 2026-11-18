@@ -1,9 +1,9 @@
 ---
 name: ict-campus-materials
-description: Use the ICT-Campus material search tool only when course sources are needed.
+description: Use app-supplied ICT-Campus index excerpts only when course sources are needed.
 ---
 
-Apply `usage-boundaries` first; do not search for prohibited deliverables or off-topic content. Use `search_ict_campus_materials` for allowed explicit questions about ICT-Campus slides, assignments, assessment, exams, sources, course materials, or a named course file. Existing IT presentations may be read as sources, not generated or rewritten into a finished deck.
+Apply `usage-boundaries` first. The app supplies index excerpts for allowed explicit questions about ICT-Campus slides, assignments, assessment, exams, sources, course materials, or a named course file. Use only actual supplied results; there is no callable search tool. Existing IT presentations may be read as sources, not generated or rewritten into a finished deck.
 
 For ordinary questions about IT fundamentals, answer first without the tool and only offer to look up course materials.
 

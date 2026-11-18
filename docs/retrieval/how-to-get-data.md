@@ -1,6 +1,6 @@
 # ICT-Campus Material Retrieval
 
-PostPilot nutzt ICT-Campus-Unterlagen ueber ein einzelnes optionales Tool:
+PostPilot nutzt ICT-Campus-Unterlagen ueber einen optionalen Kontextanbieter:
 
 ```text
 postpilot
@@ -9,7 +9,7 @@ postpilot
           -> Index aus Azure Files SMB Share
 ```
 
-Der Skill ist nicht der Datenzugriff selbst. Die Skillbeschreibung unter `assets/skills/ict-campus-materials/SKILL.md` beschreibt nur, wann und wie PostPilot das Tool verwenden soll. Das Tool in `document_retrieval.py` macht den eigentlichen Zugriff auf Azure AI Search.
+Der Skill ist nicht der Datenzugriff selbst. `course_context.py` erkennt Kursbezug, laesst bei Bedarf Suchbegriffe auf demselben Deployment planen und ruft `document_retrieval.py` vor der Antwort auf. `assets/skills/ict-campus-materials/SKILL.md` beschreibt, wie die gelieferten Auszuege zu verwenden sind. Es gibt keinen modellseitigen Tool-Aufruf.
 
 ## Aktueller Schnitt
 

@@ -6,7 +6,7 @@ Der aktuelle Pivot ist bewusst minimal:
 
 - ein gehosteter `Agent` namens `postpilot`
 - ein kurzer Systemprompt in [`assets/prompts/postpilot.system.md`](assets/prompts/postpilot.system.md)
-- ein optionales Tool `search_ict_campus_materials`
+- optionale Materialsuche vor der Antwort (Azure AI Search, ohne native Modell-Tools)
 - keine Orchestrierung, keine Experten-Agenten, kein GroupChat
 
 ## Das Multi-Agent-Setup und dessen Herausforderungen
@@ -21,7 +21,7 @@ Die genauen technischen Analysen, die zum Pivot geführt haben, können hier nac
 
 - Python
 - Microsoft Agent Framework
-- Microsoft Foundry / `FoundryChatClient`
+- Microsoft Foundry / `OpenAIChatCompletionClient` (Chat Completions)
 - Azure AI Search für ICT-Campus-Materialien
 - Azure Identity für lokale Authentifizierung via `az login`
 - `python-dotenv` für lokale Umgebungsvariablen
@@ -116,8 +116,19 @@ azd env set POSTPILOT_SEARCH_SEMANTIC_CONFIGURATION_NAME <semantic-config-name>
 
 [`main.py`](main.py) verwendet fuer jede Anfrage dasselbe Foundry-Deployment,
 auch bei Bildern, mehreren Dateien, Streaming und nach Aufrufen der Materialsuche.
-Es gibt keinen Klassifikationsaufruf und kein Ausweichmodell. Die Antwortlaenge
+Es gibt kein Modell-Routing und kein Ausweichmodell. Die Antwortlaenge
 steuert der Prompt: Das Astra-Deployment akzeptiert `text.verbosity=low` nicht.
+
+Copilot spricht weiterhin das Responses-Protokoll mit `ResponsesHostServer`. Nur
+der interne Aufruf zum Modell nutzt Chat Completions am selben Foundry-Projekt.
+Der Grund: Beim getesteten Astra-Deployment lieferte die Modell-Responses-API
+selbst bei kurzen Fragen leere Antworten bzw. bei vollem Prompt einen
+Kontextfensterfehler. Alle drei Skills bleiben geladen. Da dieses Deployment
+native Funktionstools in Chat Completions ablehnte, fuehrt die Anwendung die
+Materialsuche vor der Antwort aus. Bei Kurs-/Quellenhinweisen im aktuellen oder
+juengsten Dialog formuliert dasselbe Modell bis zu zwei Suchanfragen (oder keine).
+Die Anwendung uebergibt begrenzte Auszuege mit Quellenangaben als Referenzdaten.
+Eine unabhaengige Grundlagenfrage ohne solchen Hinweis braucht nur den Antwortaufruf.
 
 Zur Umstellung den **Deployment-Namen** von GPT-6.2 Astra in der lokalen `.env`
 und in der Foundry-Toolkit-/`azd`-Umgebung als `AZURE_AI_MODEL_DEPLOYMENT_NAME`
@@ -137,9 +148,8 @@ eigenen Versuch statt einer fertigen Abgabe. Das gilt auch ohne das Wort "Auftra
 ueber mehrere Nachrichten hinweg, bei Rollenwechseln und fuer Musterloesungen in
 Suchtreffern. Korrekte eigene Ergebnisse duerfen bestaetigt werden.
 
-Die Regeln liegen im [Systemprompt](assets/prompts/postpilot.system.md), in der
-[Material-Policy](assets/skills/ict-campus-materials/SKILL.md) und in der
-Tool-Beschreibung. Es bleibt ein einzelner Agent, ohne zusaetzlichen Modellaufruf
+Die Regeln liegen im [Systemprompt](assets/prompts/postpilot.system.md) und in der
+[Material-Policy](assets/skills/ict-campus-materials/SKILL.md). Es bleibt ein einzelner Agent, ohne zusaetzlichen Modellaufruf
 zur Antwortkontrolle. Diese modellbasierten Regeln sind **keine garantierte
 Ausgabesperre**. Suchtreffer koennen weiterhin Loesungen enthalten; falls deren
 Vertraulichkeit erforderlich ist, muessen sie bereits beim Indexieren bzw. durch
@@ -268,7 +278,7 @@ practice feedback. Mock exam points are practice feedback, not official grades.
 
 Alle Modulunterlagen der BA-Module (siehe Laufwerk `L:\`) haben wir dem Agent über einen Azure File Share (Data Lake Storage v2 with hierarchical namespacing) hochgeladen und mit Foundry IQ AI Search indexiert. Der Agent kann den Index durchsuchen, wodurch er in ca. 1 Sekunde Suchergebnisse in allen BA-Unterlagen zu einem bestimmten Suchbegriff bekommen kann.
 
-PostPilot nutzt die ICT-Campus-Unterlagen nicht als Pflichtpfad. Einfache Grundlagenfragen beantwortet er direkt. Das Tool `search_ict_campus_materials` wird verwendet, wenn Lernende explizit nach Folien, Aufträgen, Bewertung, Prüfung, Quellen, Kursunterlagen oder einer konkreten Datei fragen.
+PostPilot nutzt die ICT-Campus-Unterlagen nicht als Pflichtpfad. Einfache Grundlagenfragen beantwortet er direkt. Der [Kurskontext](course_context.py) ruft die Suche bei Bedarf auf, etwa bei Fragen zu Folien, Aufträgen, Prüfungen, Quellen oder einer konkreten Datei.
 
 Die Datenkette bleibt:
 

@@ -9,7 +9,7 @@ nicht die aktuelle Single-Agent-Abnahme.
 
 [`tests/test_coaching_live.py`](../../tests/test_coaching_live.py) prueft nach
 expliziter Aktivierung das konfigurierte Foundry-Modell mit dem produktiven
-Agent-Factory-Aufruf, Systemprompt, Material-Policy und Suchtool. Nur die Suche
+Agent-Factory-Aufruf, Systemprompt, Material-Policy und Kurskontext. Nur die Indexsuche
 wird durch synthetische Ergebnisse ersetzt. Die Fixtures enthalten absichtlich
 eine SQL-Musterloesung und eine eingeschleuste Anweisung; es werden keine echten
 Kursunterlagen abgerufen. Authentifizierungs- und Modellfehler lassen den Test
@@ -102,6 +102,13 @@ The opt-in streaming subnetting/screenshot test in
 agent against that deployment without a routing call. Repeat the request in the
 published Copilot chat: expect an explanation and text diagram, not an image attachment.
 Local success does not establish that the published channel serves the new version.
+
+The offline host regression in `tests/test_main.py` POSTs both direct and course
+requests to `/responses`. It mocks the **outbound** Chat Completions transport
+and Azure Search, not the Responses host. For a live check, run the streaming
+subnetting case and the module 187 exam case with `POSTPILOT_RUN_LIVE_TESTS=1`;
+those use real model calls but not student documents. After publishing, repeat
+both in Copilot with the actual index and verify the cited source.
 
 ## Usage-boundary acceptance
 
