@@ -103,7 +103,7 @@ Setze die deploy-spezifischen Werte in deiner lokalen `azd`-Umgebung oder im Fou
 
 ```powershell
 azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME gpt-6.1-sol
-azd env set POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME gpt-6-astra
+azd env set POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME gpt-6.2-astra
 azd env set POSTPILOT_AZURE_FILES_SHARE_NAME <azure-files-share-name>
 azd env set POSTPILOT_SEARCH_ENDPOINT https://<search-service>.search.windows.net
 azd env set POSTPILOT_SEARCH_INDEX_NAME postpilot-learning-materials
@@ -144,7 +144,7 @@ Foundry project:
 
 ```env
 AZURE_AI_MODEL_DEPLOYMENT_NAME=gpt-6.1-sol
-POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME=gpt-6-astra
+POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME=gpt-6.2-astra
 ```
 
 Use the actual Azure **deployment names**, not just catalog model IDs. The existing
@@ -428,7 +428,7 @@ synthetischen Suchtreffern statt des echten Kursindex und verursachen Azure-Kost
 
 ```powershell
 $env:AZURE_AI_MODEL_DEPLOYMENT_NAME = "gpt-6.1-sol" # Deinen tatsaechlichen Deployment-Namen einsetzen.
-$env:POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME = "gpt-6-astra" # Auch dieses Deployment muss erreichbar sein.
+$env:POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME = "gpt-6.2-astra" # Auch dieses Deployment muss erreichbar sein.
 $env:POSTPILOT_RUN_LIVE_TESTS = "1"
 try {
     .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*live.py" -v
