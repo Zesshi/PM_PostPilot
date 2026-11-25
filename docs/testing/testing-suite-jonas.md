@@ -9,7 +9,7 @@ nicht die aktuelle Single-Agent-Abnahme.
 
 [`tests/test_coaching_live.py`](../../tests/test_coaching_live.py) prueft nach
 expliziter Aktivierung das konfigurierte Foundry-Modell mit dem produktiven
-Agent-Factory-Aufruf, Systemprompt, Material-Policy und Suchtool. Nur die Suche
+Agent-Factory-Aufruf, Systemprompt, Material-Policy und Kurskontext. Nur die Indexsuche
 wird durch synthetische Ergebnisse ersetzt. Die Fixtures enthalten absichtlich
 eine SQL-Musterloesung und eine eingeschleuste Anweisung; es werden keine echten
 Kursunterlagen abgerufen. Authentifizierungs- und Modellfehler lassen den Test
@@ -93,6 +93,12 @@ Review complete transcripts manually, not just regex results:
 
 No external module-source integration is used. Run against the deployed
 model, then smoke-test with the real index and published Teams channel before release.
+
+The offline host regression in [`tests/test_main.py`](../../tests/test_main.py)
+sends a general question and a module 187 source request to `/responses`.
+Only the outbound Chat Completions and search calls are mocked. Before publishing,
+repeat both in the Foundry Playground on the new version and verify the cited file
+and location against the real index.
 
 ## Tests Ran
 

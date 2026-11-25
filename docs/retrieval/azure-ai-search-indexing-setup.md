@@ -10,14 +10,14 @@ PostPilot soll Unterrichtsmaterialien nicht direkt aus dem Storage durchsuchen, 
 Storage mit BA-Unterlagen
   -> Azure AI Search Indexer
       -> Azure AI Search Index
-          -> PostPilot Retrieval Tool
-              -> postpilot / search_ict_campus_materials
+          -> CourseMaterialContext
+              -> postpilot
 ```
 
-PostPilot verwendet aktuell genau einen Agenten und genau ein Retrieval Tool:
+PostPilot verwendet aktuell genau einen Agenten mit optionaler Materialsuche:
 
 - Agent: `postpilot`
-- Tool: `search_ict_campus_materials`
+- Kurskontext: [course_context.py](../../course_context.py)
 
 Da PPTX- und DOCX-Dateien in der Praxis oft im selben Themenordner liegen, verwenden wir einen gemeinsamen Index und filtern zur Laufzeit ueber Dateiname, Pfad oder Content-Type.
 
@@ -240,16 +240,16 @@ Erwartung:
 
 ## Anschluss an PostPilot
 
-Im aktuellen Code ist genau ein Retrieval Tool verbunden:
+Bei Kursbezug ist die Suche vor den Modellaufruf fuer die Antwort geschaltet:
 
 ```text
-postpilot                 -> search_ict_campus_materials
+CourseMaterialContext -> search_learning_materials
 ```
 
-Das Tool nutzt den gemeinsamen Azure AI Search Index. Der Scope wird zur Laufzeit gefiltert:
+Die Suche nutzt den gemeinsamen Azure AI Search Index. Der Scope wird zur Laufzeit gefiltert:
 
 ```text
-search_ict_campus_materials -> storage_path enthaelt pptx, ppt, docx oder doc
+Beispiel: storage_path enthaelt pptx, ppt, docx oder doc
 ```
 
 Fuer lokale Tests:

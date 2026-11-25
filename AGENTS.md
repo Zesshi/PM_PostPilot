@@ -33,7 +33,7 @@ PostPilot besteht aktuell bewusst aus genau einem Agenten:
 ```mermaid
 graph TD
     U["Lernende"] --> P["postpilot"]
-    P --> S["search_ict_campus_materials<br/>optional"]
+    P --> S["CourseMaterialContext<br/>optional"]
     S --> I["Azure AI Search Index<br/>ICT-Campus Materialien"]
 ```
 
@@ -46,7 +46,7 @@ Das System arbeitet dokumentenzentriert, wenn Kursbezug, Aufgabenbezug oder Bele
 - `*.pptx`: Theorie-Inputs und Praesentationen
 - `*.docx`: Arbeitsauftraege, Uebungen, Meilensteine, Bewertungskriterien
 
-Azure Files bleibt die Rohdatenquelle. Zur Laufzeit fragt PostPilot einen Azure AI Search Index ueber das Tool `search_ict_campus_materials` ab.
+Azure Files bleibt die Rohdatenquelle. [CourseMaterialContext](course_context.py) fragt vor der Antwort bei Bedarf den Azure AI Search Index ab. Suchplanung und Antwort nutzen dasselbe Astra-Deployment, ohne native Modell-Tools.
 
 ## Antwortmodi
 
@@ -63,8 +63,8 @@ Fuer einfache, stabile Informatik-Grundlagenfragen ohne klaren Kurs-, Auftrag-, 
 
 Fuer Fragen zu Folien, Auftraegen, Bewertung, Pruefung, Quellen, Kursunterlagen oder konkreten Dateien:
 
-- `search_ict_campus_materials` direkt nutzen
-- nur Quellen nennen, die im Tool-Resultat stehen
+- die vom Kurskontext bereitgestellten Treffer verwenden
+- nur Quellen nennen, die in diesen Treffern stehen
 - bei fehlenden Treffern transparent sagen, dass keine passende Stelle gefunden wurde
 - danach, falls sinnvoll, als allgemeine Lernhilfe weiterhelfen
 

@@ -10,7 +10,7 @@ Activate this workflow for exam preparation, mock exams, practice tests, revisio
 ## Identify the learning scope
 
 - Use the course name, module number, topics, and preferences already provided in the conversation. Ask only for missing information needed to identify the course or resolve conflicting matches.
-- Ground course-specific practice in `search_ict_campus_materials` results for the named course/module, objectives, theory and assessment criteria. Retain German source names even for English questions.
+- Ground course-specific practice in the app-supplied search results for the named course/module, objectives, theory and assessment criteria. Retain German source names even for English questions.
 - For a numbered module, first search for its description and objectives in the indexed folder `000 Modulbeschrieb`, including the exact module number in the query (for example, `000 Modulbeschrieb 187 Lernziele Modulbeschreibung`). Then search the local course materials for supporting theory and assessment criteria. A bare number occurring in a chunk does not establish a module match: check the returned filename, source path, heading, and context.
 - ICT-Campus uses local course titles that can differ from official titles. The supplied local example is "Betriebssysteme Windows" associated with module 187; use it as a search alias, not proof of complete official coverage. Do not invent further mappings or choose an unrelated version based on a similar title.
 - Python and WebTraining are examples of standalone courses without a supplied official module equivalent. Use their indexed materials and local objectives directly. Never invent a module number for them.
@@ -18,7 +18,7 @@ Activate this workflow for exam preparation, mock exams, practice tests, revisio
 
 ## Module descriptions versus local course scope
 
-The indexed folder `000 Modulbeschrieb` is the source for module descriptions, module identity, and module learning objectives. Use the returned search results; do not direct students to an external module website or claim live external verification.
+The indexed folder `000 Modulbeschrieb` is the source for module descriptions, module identity, and module learning objectives. Use the supplied index results; do not direct students to an external module website or claim live external verification.
 
 The folder name in a query is a search hint, not an enforced folder filter. Verify returned source paths when available, and use identifiable module-description text, filenames, and headings to check the match. Do not claim folder provenance if the result does not establish it. If the description is missing or uncertain, disclose the gap and ask for the description or offer practice grounded only in available local course topics.
 

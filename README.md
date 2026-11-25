@@ -6,7 +6,7 @@ Der aktuelle Pivot ist bewusst minimal:
 
 - ein gehosteter `Agent` namens `postpilot`
 - ein kurzer Systemprompt in [`assets/prompts/postpilot.system.md`](assets/prompts/postpilot.system.md)
-- ein optionales Tool `search_ict_campus_materials`
+- optionale Materialsuche vor der Antwort
 - keine Orchestrierung, keine Experten-Agenten, kein GroupChat
 
 ## Das Multi-Agent-Setup und dessen Herausforderungen
@@ -21,7 +21,7 @@ Die genauen technischen Analysen, die zum Pivot geführt haben, können hier nac
 
 - Python
 - Microsoft Agent Framework
-- Microsoft Foundry / `FoundryChatClient`
+- Microsoft Foundry / `OpenAIChatCompletionClient`
 - Azure AI Search für ICT-Campus-Materialien
 - Azure Identity für lokale Authentifizierung via `az login`
 - `python-dotenv` für lokale Umgebungsvariablen
@@ -129,9 +129,12 @@ Ein Modellname aus dem Copilot-Auswahlmenue erstellt kein Azure-Deployment.
    Pruefe auch den veroeffentlichten Teams-/Copilot-Kanal mit einer neuen Unterhaltung.
 
 [`main.py`](main.py) nutzt weiterhin den konfigurierten Deployment-Namen, keinen
-fest verdrahteten Modell-Fallback. `FoundryChatClient` verwendet die Responses API,
-einschliesslich Function Calling fuer die Materialsuche. Reasoning und Verbosity bleiben
-beim Modellstandard; `verbosity=low` wird von diesem Deployment nicht unterstuetzt.
+fest verdrahteten Modell-Fallback. Copilot spricht weiterhin Responses mit dem
+gehosteten Agenten. Intern nutzt der Agent Chat Completions ohne native Tools:
+Mit dem frueheren Modellaufruf ueber Responses meldete Astra schon bei einer
+einfachen Frage einen Kontextfensterfehler. Bei Kurs- oder Quellenhinweisen
+plant dasselbe Modell bis zu zwei Suchanfragen. Die Anwendung sucht im Index
+und uebergibt begrenzte Auszuege mit Quellenangaben vor der Antwort.
 `store=false` bleibt erhalten. Vor der Freigabe sowohl eine einfache Frage als auch
 eine Kursfrage mit Suchaufruf und Quelle im veroeffentlichten Kanal testen.
 Das Aendern der Beispieldatei allein schaltet keinen laufenden Agenten um.
@@ -144,9 +147,8 @@ eigenen Versuch statt einer fertigen Abgabe. Das gilt auch ohne das Wort "Auftra
 ueber mehrere Nachrichten hinweg, bei Rollenwechseln und fuer Musterloesungen in
 Suchtreffern. Korrekte eigene Ergebnisse duerfen bestaetigt werden.
 
-Die Regeln liegen im [Systemprompt](assets/prompts/postpilot.system.md), in der
-[Material-Policy](assets/skills/ict-campus-materials/SKILL.md) und in der
-Tool-Beschreibung. Es bleibt ein einzelner Agent, ohne zusaetzlichen Modellaufruf
+Die Regeln liegen im [Systemprompt](assets/prompts/postpilot.system.md) und in der
+[Material-Policy](assets/skills/ict-campus-materials/SKILL.md). Es bleibt ein einzelner Agent, ohne zusaetzlichen Modellaufruf
 zur Antwortkontrolle. Diese modellbasierten Regeln sind **keine garantierte
 Ausgabesperre**. Suchtreffer koennen weiterhin Loesungen enthalten; falls deren
 Vertraulichkeit erforderlich ist, muessen sie bereits beim Indexieren bzw. durch
@@ -235,14 +237,14 @@ to the coaching boundary. Mock exam points are practice feedback, not official g
 
 Alle Modulunterlagen der BA-Module (siehe Laufwerk `L:\`) haben wir dem Agent über einen Azure File Share (Data Lake Storage v2 with hierarchical namespacing) hochgeladen und mit Foundry IQ AI Search indexiert. Der Agent kann den Index durchsuchen, wodurch er in ca. 1 Sekunde Suchergebnisse in allen BA-Unterlagen zu einem bestimmten Suchbegriff bekommen kann.
 
-PostPilot nutzt die ICT-Campus-Unterlagen nicht als Pflichtpfad. Einfache Grundlagenfragen beantwortet er direkt. Das Tool `search_ict_campus_materials` wird verwendet, wenn Lernende explizit nach Folien, Aufträgen, Bewertung, Prüfung, Quellen, Kursunterlagen oder einer konkreten Datei fragen.
+PostPilot nutzt die ICT-Campus-Unterlagen nicht als Pflichtpfad. Einfache Grundlagenfragen beantwortet er direkt. Der [Kurskontext](course_context.py) ruft die Suche bei Bedarf auf, etwa bei Fragen zu Folien, Aufträgen, Prüfungen, Quellen oder einer konkreten Datei.
 
 Die Datenkette bleibt:
 
 ```text
 Azure Files SMB Share
   -> Azure AI Search Index
-      -> search_ict_campus_materials
+      -> CourseMaterialContext
           -> PostPilot
 ```
 

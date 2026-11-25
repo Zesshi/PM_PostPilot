@@ -14,7 +14,7 @@ Reasons:
 - Filename: `postpilot.system.md`
 - Encoding: UTF-8
 - Content: only the agent's instructions.
-- Instruction language: English for the system prompt, material policy, and tool descriptions.
+- Instruction language: English for the system prompt, skills, and course-search planner.
 - Response language: match the student's current question (English or German); explicit language requests take priority. Use informal "du" in German. For ambiguous messages, use conversation context, then German as a fallback.
 - Quotations and citations: retain original-language verbatim quotes and source labels; write surrounding explanations in the response language. Retrieved German text must not force an English answer into German.
 - Retrieval language: use the course materials' terminology and preserve relevant German terms and filenames.

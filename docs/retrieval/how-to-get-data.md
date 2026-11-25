@@ -1,32 +1,32 @@
 # ICT-Campus Material Retrieval
 
-PostPilot nutzt ICT-Campus-Unterlagen ueber ein einzelnes optionales Tool:
+PostPilot nutzt ICT-Campus-Unterlagen ueber einen optionalen Kurskontext:
 
 ```text
 postpilot
-  -> search_ict_campus_materials
+  -> CourseMaterialContext
       -> Azure AI Search
           -> Index aus Azure Files SMB Share
 ```
 
-Der Skill ist nicht der Datenzugriff selbst. Die Skillbeschreibung unter `assets/skills/ict-campus-materials/SKILL.md` beschreibt nur, wann und wie PostPilot das Tool verwenden soll. Das Tool in `document_retrieval.py` macht den eigentlichen Zugriff auf Azure AI Search.
+Die [Material-Policy](../../assets/skills/ict-campus-materials/SKILL.md) beschreibt, wie PostPilot die bereitgestellten Quellen verwendet. Der [Kurskontext](../../course_context.py) plant die Suche; [document_retrieval.py](../../document_retrieval.py) fragt den Index ab.
 
 ## Aktueller Schnitt
 
 - Einfache Grundlagenfragen: keine Suche, direkte Lernhilfe.
-- Expliziter Quellen-, Folien-, Auftrags-, Bewertungs- oder Pruefungsbezug: `search_ict_campus_materials` direkt nutzen.
+- Expliziter Quellen-, Folien-, Auftrags-, Bewertungs- oder Pruefungsbezug: passende Quellen vor der Antwort abrufen.
 - Allgemeine Frage mit optionalem Kursbezug: zuerst allgemein helfen, danach anbieten, in den Unterlagen nachzuschauen.
-- Tool-Treffer: nur zurueckgegebene Quellen zitieren.
+- Suchtreffer: nur zurueckgegebene Quellen zitieren.
 - Kein Treffer oder Fehler: transparent sagen, keine Quelle erfinden.
 
 ## Datenkette
 
 1. Azure Files SMB Share bleibt die Rohdatenquelle.
 2. Azure AI Search indexiert alle text-extrahierbaren Kursmaterialien aus dem Share, insbesondere PPTX, DOCX, PDF und SQL/Textdateien.
-3. PostPilot ruft zur Laufzeit `search_ict_campus_materials` auf.
-4. Das Tool gibt kompakte Treffer mit `file_name`, `source`, optional `location` und `excerpt` zurueck.
-5. Das Tool sucht bei konkreten Dateinamen zuerst gezielt in `title` und `storage_path`; ansonsten nutzt es eine groessere Kandidatenmenge und gibt nur die besten Treffer an den Agenten weiter.
-6. Fuer fokussierte Suchfragen kann das Tool Semantic Captions als kurze Auszuege zurueckgeben. Fuer breite Zusammenfassungen bleibt es bei vollstaendigen Chunks.
+3. Der Kurskontext ruft bei Bedarf `search_learning_materials` auf.
+4. Die Suche gibt kompakte Treffer mit `file_name`, `source`, optional `location` und `excerpt` zurueck.
+5. Bei konkreten Dateinamen sucht sie zuerst gezielt in `title` und `storage_path`; ansonsten nutzt sie eine groessere Kandidatenmenge.
+6. Der Kurskontext uebergibt nur begrenzte Auszuege und Quellenangaben, keine Suchdiagnostik.
 
 ## Ingestion-Hinweise
 
