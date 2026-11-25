@@ -39,9 +39,6 @@ graph TD
 
 Es gibt keine Orchestrierung, keine Experten-Agenten und keinen GroupChat mehr. Didaktik, Quellenumgang und Auftrags-Guardrails sind Verhalten des einen Agenten.
 
-Der Agent verwendet fuer Antworten und kursbezogene Suchplanung dasselbe
-GPT-6.2-Astra-Deployment (`AZURE_AI_MODEL_DEPLOYMENT_NAME`), ohne Modell-Routing.
-
 ## Daten- und Dokumentquellen
 
 Das System arbeitet dokumentenzentriert, wenn Kursbezug, Aufgabenbezug oder Belegpflicht relevant sind. Es soll keine Quellen vortaeuschen und nicht behaupten, eine Aussage stehe in den ICT-Campus-Unterlagen, wenn sie dort nicht belegt ist.
@@ -49,7 +46,7 @@ Das System arbeitet dokumentenzentriert, wenn Kursbezug, Aufgabenbezug oder Bele
 - `*.pptx`: Theorie-Inputs und Praesentationen
 - `*.docx`: Arbeitsauftraege, Uebungen, Meilensteine, Bewertungskriterien
 
-Azure Files bleibt die Rohdatenquelle. `course_context.py` fragt vor der Antwort bei Bedarf den Azure AI Search Index ab. Dem Modell werden die Treffer als Referenzdaten, keine nativen Funktionstools, uebergeben.
+Azure Files bleibt die Rohdatenquelle. Zur Laufzeit fragt PostPilot einen Azure AI Search Index ueber das Tool `search_ict_campus_materials` ab.
 
 ## Antwortmodi
 
@@ -97,12 +94,6 @@ Der aktive Systemprompt liegt in:
 Die minimale Material-Policy liegt in:
 
 - `assets/skills/ict-campus-materials/SKILL.md`
-
-Die immer geladenen Nutzungsgrenzen liegen in
-[`usage-boundaries`](assets/skills/usage-boundaries/SKILL.md): nur IT-Themen,
-maximal 150 generierte Codezeilen pro Antwort, keine Codebases/Scaffolds, keine
-fachfremden Bilder und keine Praesentationen/Slide-Bilder. Sie gelten auch
-bei Feedback zu selbst erstellten Probepruefungen.
 
 Der aktive Runtime-Einstieg ist:
 

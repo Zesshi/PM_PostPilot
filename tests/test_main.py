@@ -1,15 +1,10 @@
-import json
 import os
 import unittest
 from unittest.mock import patch
 
-import httpx
 from dotenv import dotenv_values
-from openai import AsyncOpenAI
-from starlette.testclient import TestClient
 
 import main
-import document_retrieval as retrieval
 
 
 class RuntimeTests(unittest.TestCase):
@@ -29,7 +24,7 @@ class RuntimeTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "PRIMARY, FALLBACK"):
                 main.required_env("PRIMARY", "FALLBACK")
 
-    def test_instructions_include_full_prompt_and_all_skills(self):
+    def test_instructions_include_full_prompt_and_all_three_skills(self):
         expected = (
             (main.PROMPT_DIR / "postpilot.system.md").read_text(encoding="utf-8").strip()
             + "\n\n"
@@ -52,16 +47,6 @@ class RuntimeTests(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 main.build_instructions()
         self.assertEqual(load_skill.call_args.args, ("exam-preparation",))
-
-    def test_missing_usage_skill_fails_explicitly(self):
-        with patch.object(
-            main,
-            "load_skill",
-            side_effect=["material policy", "exam policy", FileNotFoundError("usage-boundaries")],
-        ) as load_skill:
-            with self.assertRaises(FileNotFoundError):
-                main.build_instructions()
-        self.assertEqual(load_skill.call_args.args, ("usage-boundaries",))
 
     def test_exam_skill_has_matching_name_and_discoverable_triggers(self):
         skill = main.load_skill("exam-preparation")
@@ -99,36 +84,27 @@ class RuntimeTests(unittest.TestCase):
                 self.subTest(model_variable=model_variable),
                 patch.dict(
                     os.environ,
-                    {
-                        "FOUNDRY_PROJECT_ENDPOINT": "https://example.test/api/projects/test",
-                        model_variable: "my-astra-deployment",
-                    },
+                    {"FOUNDRY_PROJECT_ENDPOINT": "https://example.test/api/projects/test", model_variable: "astra-test"},
                     clear=True,
                 ),
-                patch.object(main, "ProjectChatClient") as client,
+                patch.object(main, "DefaultAzureCredential") as credential,
+                patch.object(main, "FoundryChatClient") as client,
+                patch.object(main, "make_ict_campus_material_search_tool") as search_tool,
                 patch.object(main, "Agent") as agent,
             ):
                 result = main.create_agent()
 
-                client.assert_called_once_with("https://example.test/api/projects/test", "my-astra-deployment")
+                client.assert_called_once_with(
+                    project_endpoint="https://example.test/api/projects/test",
+                    model="astra-test",
+                    credential=credential.return_value,
+                )
                 options = agent.call_args.kwargs
                 self.assertEqual(options["instructions"], main.build_instructions())
-                self.assertNotIn("tools", options)
-                self.assertIsInstance(options["context_providers"][-1], main.CourseMaterialContext)
+                self.assertEqual(options["tools"], [search_tool.return_value])
                 self.assertEqual(options["name"], "postpilot")
-                self.assertNotIn("middleware", options)
                 self.assertEqual(options["default_options"], {"store": False})
                 self.assertIs(result, agent.return_value)
-
-    def test_missing_model_deployment_fails_before_client_creation(self):
-        with patch.dict(
-            os.environ,
-            {"FOUNDRY_PROJECT_ENDPOINT": "https://example.test"},
-            clear=True,
-        ), patch.object(main, "ProjectChatClient") as client:
-            with self.assertRaisesRegex(RuntimeError, "AZURE_AI_MODEL_DEPLOYMENT_NAME"):
-                main.create_agent()
-        client.assert_not_called()
 
     def test_host_serves_the_configured_agent(self):
         with (
@@ -137,47 +113,8 @@ class RuntimeTests(unittest.TestCase):
         ):
             main.main()
 
-        create_agent.assert_called_once_with(hosted=True)
         host.assert_called_once_with(create_agent.return_value)
         host.return_value.run.assert_called_once_with()
-
-    def test_hosted_responses_to_chat_completions_with_optional_course_context(self):
-        requests = []
-        replies = iter(["DNS resolves names.", '{"queries":["000 Modulbeschrieb 187 Lernziele"]}', "See 187.pdf."])
-
-        def completion(request):
-            self.assertEqual(request.url.path, "/v1/chat/completions")
-            body = json.loads(request.content)
-            self.assertFalse(body.get("tools"))
-            self.assertEqual(body["model"], "test-astra")
-            requests.append(body)
-            return httpx.Response(200, json={
-                "id": "chatcmpl-test", "object": "chat.completion", "created": 1, "model": "test-astra",
-                "choices": [{"index": 0, "finish_reason": "stop",
-                             "message": {"role": "assistant", "content": next(replies)}}],
-            })
-
-        sdk = AsyncOpenAI(base_url="https://example.test/v1", api_key="offline",
-                          http_client=httpx.AsyncClient(transport=httpx.MockTransport(completion)))
-        with (
-            patch.dict(os.environ, {"FOUNDRY_PROJECT_ENDPOINT": "https://example.test/api/projects/test",
-                                    "AZURE_AI_MODEL_DEPLOYMENT_NAME": "test-astra"}, clear=True),
-            patch.object(main.AIProjectClient, "get_openai_client", return_value=sdk),
-            patch.object(retrieval, "search_learning_materials", return_value=json.dumps({
-                "status": "ok", "results": [{"file_name": "187.pdf", "excerpt": "Example objective."}],
-            })) as search,
-            TestClient(main.ResponsesHostServer(main.create_agent(hosted=True), configure_observability=None)) as http,
-        ):
-            for prompt, answer in [("What is DNS?", "DNS resolves names."),
-                                   ("Explain module 187 objectives with a source.", "See 187.pdf.")]:
-                result = http.post("/responses", json={"input": prompt, "model": "CampusGPT", "stream": False})
-                self.assertEqual(result.status_code, 200, result.text)
-                self.assertEqual(result.json()["status"], "completed")
-                self.assertIn(answer, str(result.json()["output"]))
-        self.assertEqual(len(requests), 3)
-        search.assert_called_once()
-        self.assertTrue(any("Example objective." in str(m["content"]) and m["role"] == "user"
-                            for m in requests[-1]["messages"]))
 
 
 if __name__ == "__main__":

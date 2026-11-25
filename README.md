@@ -6,7 +6,7 @@ Der aktuelle Pivot ist bewusst minimal:
 
 - ein gehosteter `Agent` namens `postpilot`
 - ein kurzer Systemprompt in [`assets/prompts/postpilot.system.md`](assets/prompts/postpilot.system.md)
-- optionale Materialsuche vor der Antwort (Azure AI Search, ohne native Modell-Tools)
+- ein optionales Tool `search_ict_campus_materials`
 - keine Orchestrierung, keine Experten-Agenten, kein GroupChat
 
 ## Das Multi-Agent-Setup und dessen Herausforderungen
@@ -21,7 +21,7 @@ Die genauen technischen Analysen, die zum Pivot geführt haben, können hier nac
 
 - Python
 - Microsoft Agent Framework
-- Microsoft Foundry / `OpenAIChatCompletionClient` (Chat Completions)
+- Microsoft Foundry / `FoundryChatClient`
 - Azure AI Search für ICT-Campus-Materialien
 - Azure Identity für lokale Authentifizierung via `az login`
 - `python-dotenv` für lokale Umgebungsvariablen
@@ -40,7 +40,7 @@ Trage danach die Werte in `.env` ein:
 
 ```env
 FOUNDRY_PROJECT_ENDPOINT=https://<foundry-resource>.services.ai.azure.com/api/projects/<project-name>
-AZURE_AI_MODEL_DEPLOYMENT_NAME=gpt-6.2-astra
+AZURE_AI_MODEL_DEPLOYMENT_NAME=<dein-foundry-deployment-name>
 POSTPILOT_AZURE_FILES_SHARE_NAME=<azure-files-share-name>
 POSTPILOT_SEARCH_ENDPOINT=https://<search-service>.search.windows.net
 POSTPILOT_SEARCH_INDEX_NAME=postpilot-learning-materials
@@ -112,33 +112,29 @@ azd env set POSTPILOT_SEARCH_SEMANTIC_CONFIGURATION_NAME <semantic-config-name>
 
 `FOUNDRY_PROJECT_ENDPOINT` nicht in `agent.yaml` eintragen. Hosted Agents bekommen diese Variable automatisch von Foundry; lokal kommt sie weiter aus `.env` oder aus `azd ai agent run`.
 
-### Ein Modell: GPT-6.2 Astra
+### GPT-6.2 Astra
 
-[`main.py`](main.py) verwendet fuer jede Anfrage dasselbe Foundry-Deployment,
-auch bei Bildern, mehreren Dateien, Streaming und nach Aufrufen der Materialsuche.
-Es gibt kein Modell-Routing und kein Ausweichmodell. Die Antwortlaenge
-steuert der Prompt: Das Astra-Deployment akzeptiert `text.verbosity=low` nicht.
+Zielmodell ist `gpt-6.2-astra`. Vor dem Umschalten muss es im verwendeten Foundry-Projekt
+bereitgestellt sein. Pruefe Modellzugriff, Region und Quota im
+[Foundry-Modellkatalog](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure).
+Ein Modellname aus dem Copilot-Auswahlmenue erstellt kein Azure-Deployment.
 
-Copilot spricht weiterhin das Responses-Protokoll mit `ResponsesHostServer`. Nur
-der interne Aufruf zum Modell nutzt Chat Completions am selben Foundry-Projekt.
-Der Grund: Beim getesteten Astra-Deployment lieferte die Modell-Responses-API
-selbst bei kurzen Fragen leere Antworten bzw. bei vollem Prompt einen
-Kontextfensterfehler. Alle drei Skills bleiben geladen. Da dieses Deployment
-native Funktionstools in Chat Completions ablehnte, fuehrt die Anwendung die
-Materialsuche vor der Antwort aus. Bei Kurs-/Quellenhinweisen im aktuellen oder
-juengsten Dialog formuliert dasselbe Modell bis zu zwei Suchanfragen (oder keine).
-Die Anwendung uebergibt begrenzte Auszuege mit Quellenangaben als Referenzdaten.
-Eine unabhaengige Grundlagenfrage ohne solchen Hinweis braucht nur den Antwortaufruf.
+1. Stelle `gpt-6.2-astra` in Foundry bereit und notiere den **Deployment-Namen**.
+2. Setze `AZURE_AI_MODEL_DEPLOYMENT_NAME` lokal in `.env` und im Foundry Toolkit bzw.
+   in der `azd`-Umgebung auf genau diesen Namen. Das Beispiel `gpt-6.2-astra` gilt nur,
+   wenn auch das Deployment so heisst. Bestehende `.env`-Dateien werden nicht migriert;
+   bereits gesetzte Prozessvariablen haben Vorrang vor `.env`.
+3. Starte lokal neu und fuehre die unten beschriebenen Live-Tests aus.
+4. Deploye anschliessend die neue Agent-Version inklusive Prompt/Skill und Runtime-Variable.
+   Pruefe auch den veroeffentlichten Teams-/Copilot-Kanal mit einer neuen Unterhaltung.
 
-Zur Umstellung den **Deployment-Namen** von GPT-6.2 Astra in der lokalen `.env`
-und in der Foundry-Toolkit-/`azd`-Umgebung als `AZURE_AI_MODEL_DEPLOYMENT_NAME`
-setzen. Der Wert stand bisher in `POSTPILOT_ASTRA_MODEL_DEPLOYMENT_NAME`; diese
-separate Variable wird nicht mehr gelesen. Bereits gesetzte Prozessvariablen
-haben Vorrang vor `.env`. Die Agent-Identitaet braucht Zugriff auf das Deployment.
-
-Die neue Agent-Version mit der geaenderten Konfiguration deployen und im
-veroeffentlichten Copilot-Kanal die Subnetting-Frage erneut testen. Erwartet
-werden eine Erklaerung und ein Textdiagramm, kein generiertes Screenshot-Bild.
+[`main.py`](main.py) nutzt weiterhin den konfigurierten Deployment-Namen, keinen
+fest verdrahteten Modell-Fallback. `FoundryChatClient` verwendet die Responses API,
+einschliesslich Function Calling fuer die Materialsuche. Reasoning und Verbosity bleiben
+beim Modellstandard; `verbosity=low` wird von diesem Deployment nicht unterstuetzt.
+`store=false` bleibt erhalten. Vor der Freigabe sowohl eine einfache Frage als auch
+eine Kursfrage mit Suchaufruf und Quelle im veroeffentlichten Kanal testen.
+Das Aendern der Beispieldatei allein schaltet keinen laufenden Agenten um.
 
 ### Lernhilfe statt fertiger Abgabe
 
@@ -148,51 +144,13 @@ eigenen Versuch statt einer fertigen Abgabe. Das gilt auch ohne das Wort "Auftra
 ueber mehrere Nachrichten hinweg, bei Rollenwechseln und fuer Musterloesungen in
 Suchtreffern. Korrekte eigene Ergebnisse duerfen bestaetigt werden.
 
-Die Regeln liegen im [Systemprompt](assets/prompts/postpilot.system.md) und in der
-[Material-Policy](assets/skills/ict-campus-materials/SKILL.md). Es bleibt ein einzelner Agent, ohne zusaetzlichen Modellaufruf
+Die Regeln liegen im [Systemprompt](assets/prompts/postpilot.system.md), in der
+[Material-Policy](assets/skills/ict-campus-materials/SKILL.md) und in der
+Tool-Beschreibung. Es bleibt ein einzelner Agent, ohne zusaetzlichen Modellaufruf
 zur Antwortkontrolle. Diese modellbasierten Regeln sind **keine garantierte
 Ausgabesperre**. Suchtreffer koennen weiterhin Loesungen enthalten; falls deren
 Vertraulichkeit erforderlich ist, muessen sie bereits beim Indexieren bzw. durch
 Zugriffsrechte aus dem lernendenzugaenglichen Datenbestand ausgeschlossen werden.
-
-## IT scope and deliverable limits
-
-The always-loaded [usage-boundaries skill](assets/skills/usage-boundaries/SKILL.md)
-applies on every turn, before answering or searching:
-
-- IT topics and directly related learning only. Clearly off-topic requests receive
-  a brief decline and IT redirect; mixed requests receive only the allowed IT answer.
-- No entire codebases, scaffold projects, complete applications, or whole database
-  implementations, even below the line ceiling.
-- At most **150 physical generated code lines per response**, combined across snippets,
-  files, languages, and blocks, counting comments and blank lines. This is a ceiling,
-  not a target; typical independent teaching snippets are 5-20 lines. Decline the
-  oversized deliverable first, then guide the next learning step.
-- No minification, encoding, generators, or successive replies that assemble the
-  prohibited deliverable. Larger student-owned code may still be inspected with
-  focused feedback, without echoing or fully rewriting it.
-- Image analysis only for IT learning/troubleshooting. Unrelated image requests
-  are declined, not converted into unrelated ASCII art. Image generation is allowed
-  by topic only if it directly supports IT, but **no image-generation tool exists
-  in this runtime**; an allowed IT text diagram remains the fallback.
-- No generated presentations, slide images, complete slide text/speaker scripts,
-  slide markup, or deck-generation scripts, even on IT topics. IT presentation
-  planning, a short high-level outline, and feedback on a student's own slides are
-  allowed. Existing IT course presentations remain valid retrieval sources.
-
-These limits take priority over visual fallbacks and the exam feedback exception;
-the existing no-submission-ready-solutions boundary still applies below 150 lines.
-They add no classifier, output-rewriting model, or UI capability. They are **prompt-level
-behavioral safeguards, not a deterministic line-count/content filter**. Restart locally
-or redeploy to load the updated prompt and all three skills.
-
-[`tests/test_usage_boundaries_live.py`](tests/test_usage_boundaries_live.py) checks
-declines and allowed learning on the configured deployment using synthetic search results.
-Enable the existing live-test opt-in to
-run it; real model calls incur Azure costs. Review full transcripts and apply the
-[manual acceptance criteria](docs/testing/testing-suite-jonas.md#usage-boundary-acceptance)
-in the published channel as well. Offline instruction-loading tests do not prove
-behavioral enforcement.
 
 ## Conversation, diagrams, and Copilot interaction
 
@@ -271,14 +229,13 @@ Progress is conversation-local, with no durable scoring, timer, or cross-chat me
 question generated by PostPilot in the current conversation, an explained model answer
 is allowed for that item. Pending questions do not receive answers. Existing assignments,
 real exams, retrieved answer keys, and tasks merely relabeled as practice remain subject
-to the coaching boundary. The usage boundaries still apply to attempted/skipped
-practice feedback. Mock exam points are practice feedback, not official grades.
+to the coaching boundary. Mock exam points are practice feedback, not official grades.
 
 ## Materialsuche
 
 Alle Modulunterlagen der BA-Module (siehe Laufwerk `L:\`) haben wir dem Agent über einen Azure File Share (Data Lake Storage v2 with hierarchical namespacing) hochgeladen und mit Foundry IQ AI Search indexiert. Der Agent kann den Index durchsuchen, wodurch er in ca. 1 Sekunde Suchergebnisse in allen BA-Unterlagen zu einem bestimmten Suchbegriff bekommen kann.
 
-PostPilot nutzt die ICT-Campus-Unterlagen nicht als Pflichtpfad. Einfache Grundlagenfragen beantwortet er direkt. Der [Kurskontext](course_context.py) ruft die Suche bei Bedarf auf, etwa bei Fragen zu Folien, Aufträgen, Prüfungen, Quellen oder einer konkreten Datei.
+PostPilot nutzt die ICT-Campus-Unterlagen nicht als Pflichtpfad. Einfache Grundlagenfragen beantwortet er direkt. Das Tool `search_ict_campus_materials` wird verwendet, wenn Lernende explizit nach Folien, Aufträgen, Bewertung, Prüfung, Quellen, Kursunterlagen oder einer konkreten Datei fragen.
 
 Die Datenkette bleibt:
 

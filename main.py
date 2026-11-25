@@ -1,17 +1,15 @@
 # Copyright (c) Microsoft. All rights reserved.
 
 import os
-from contextlib import AsyncExitStack
 from pathlib import Path
 
-from agent_framework import Agent, Content, InMemoryHistoryProvider
-from agent_framework.openai import OpenAIChatCompletionClient
+from agent_framework import Agent
+from agent_framework.foundry import FoundryChatClient
 from agent_framework_foundry_hosting import ResponsesHostServer
-from azure.ai.projects.aio import AIProjectClient
-from azure.identity.aio import DefaultAzureCredential
+from azure.identity import DefaultAzureCredential
 from dotenv import load_dotenv
 
-from course_context import CourseMaterialContext
+from document_retrieval import make_ict_campus_material_search_tool
 
 # Load environment variables from .env file
 load_dotenv(dotenv_path=Path(__file__).with_name(".env"))
@@ -49,47 +47,28 @@ def build_instructions() -> str:
     )
 
 
-class ProjectChatClient(OpenAIChatCompletionClient):
-    def __init__(self, project_endpoint: str, model: str):
-        self.credential = DefaultAzureCredential()
-        self.project = AIProjectClient(endpoint=project_endpoint, credential=self.credential)
-        super().__init__(model=model, async_client=self.project.get_openai_client())
-
-    async def __aenter__(self):
-        return self
-
-    async def __aexit__(self, *exc_info):
-        async with AsyncExitStack() as stack:
-            stack.push_async_callback(self.credential.close)
-            stack.push_async_callback(self.project.close)
-            stack.push_async_callback(self.client.close)
-
-    def _prepare_content_for_openai(self, content: Content) -> dict:
-        # Responses-host file inputs can arrive as IDs rather than inline file data.
-        if content.type == "hosted_file" and content.file_id:
-            return {"type": "file", "file": {"file_id": content.file_id}}
-        return super()._prepare_content_for_openai(content)
-
-
-def create_agent(*, hosted: bool = False) -> Agent:
+def create_agent() -> Agent:
     project_endpoint = required_env("FOUNDRY_PROJECT_ENDPOINT", "PROJECT_ENDPOINT")
-    model = required_env("AZURE_AI_MODEL_DEPLOYMENT_NAME", "MODEL_DEPLOYMENT_NAME")
-    # Copilot speaks Responses to the host; Astra is invoked via the project's Chat Completions API.
-    client = ProjectChatClient(project_endpoint, model)
+    credential = DefaultAzureCredential()
+
+    client = FoundryChatClient(
+        project_endpoint=project_endpoint,
+        model=required_env("AZURE_AI_MODEL_DEPLOYMENT_NAME", "MODEL_DEPLOYMENT_NAME"),
+        credential=credential,
+    )
 
     return Agent(
         client=client,
         name="postpilot",
         description="Single-agent learning helper with optional ICT-Campus material search.",
         instructions=build_instructions(),
-        # ResponsesHostServer supplies history itself and rejects a second history provider.
-        context_providers=[CourseMaterialContext()] if hosted else [InMemoryHistoryProvider(), CourseMaterialContext()],
+        tools=[make_ict_campus_material_search_tool()],
         default_options={"store": False},
     )
 
 
 def main():
-    server = ResponsesHostServer(create_agent(hosted=True))
+    server = ResponsesHostServer(create_agent())
     server.run()
 
 

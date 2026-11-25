@@ -6,19 +6,7 @@ A minimal [Agent Framework](https://github.com/microsoft/agent-framework) agent 
 
 ## How it works
 
-`ResponsesHostServer` exposes the Responses protocol to Copilot. Internally,
-`OpenAIChatCompletionClient` calls the configured Astra deployment using Chat
-Completions via the authenticated Foundry project client. These are separate
-protocol boundaries; do not change the hosted protocol to Chat Completions.
-See [main.py](../../main.py).
-
-**Release check:** deploy the updated agent package (including its requirements,
-`course_context.py` and `assets/`) with access to the configured model and search
-index. Verify the Copilot publication points to the new active **CampusGPT**
-version, not the earlier **prod-postpilot** agent. In a fresh published chat try
-`What is DNS?`, then a module 187 practice question requiring a real indexed
-source. If either fails, correlate the UTC time and response ID with that version's
-Foundry session logs. A local model call does not check the channel or hosted identity.
+The agent uses `FoundryChatClient` from the Agent Framework and is served via `ResponsesHostServer`, which exposes a REST API compatible with the OpenAI Responses protocol. See [main.py](../../main.py) for the implementation.
 
 ## Option 1: Azure Developer CLI (`azd`)
 

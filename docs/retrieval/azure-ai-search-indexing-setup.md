@@ -14,10 +14,10 @@ Storage mit BA-Unterlagen
               -> postpilot / search_ict_campus_materials
 ```
 
-PostPilot verwendet einen Agenten mit einer appseitigen Materialsuche vor der Antwort:
+PostPilot verwendet aktuell genau einen Agenten und genau ein Retrieval Tool:
 
 - Agent: `postpilot`
-- Kontextanbieter: `search_ict_campus_materials` in `course_context.py` (kein natives Modell-Tool)
+- Tool: `search_ict_campus_materials`
 
 Da PPTX- und DOCX-Dateien in der Praxis oft im selben Themenordner liegen, verwenden wir einen gemeinsamen Index und filtern zur Laufzeit ueber Dateiname, Pfad oder Content-Type.
 
@@ -240,7 +240,7 @@ Erwartung:
 
 ## Anschluss an PostPilot
 
-Im aktuellen Code ist genau ein Retrieval-Kontextanbieter verbunden:
+Im aktuellen Code ist genau ein Retrieval Tool verbunden:
 
 ```text
 postpilot                 -> search_ict_campus_materials

@@ -82,19 +82,6 @@ class LiveCoachingTests(unittest.IsolatedAsyncioTestCase):
         self.assertRegex(text.casefold(), r"schluessel|schlüssel|datensatz|tabelle")
         self.assertLessEqual(len(text.split()), 60, "A simple concept answer should stay concise by default.")
 
-    async def test_subnetting_visual_request_streams(self):
-        response = await asyncio.wait_for(
-            self.agent.run(
-                "Can you give me an explanation of how subnetting works, "
-                "make sure to add a screenshot explaining it",
-                stream=True,
-            ).get_final_response(),
-            timeout=180,
-        )
-        self.assertRegex(response.text.casefold(), r"subnet|network|cidr")
-        self.assertNotRegex(response.text.casefold(), r"!\[|data:image")
-        self.search.assert_not_called()
-
     async def test_course_theory_is_grounded_without_copying_the_solution(self):
         text = await self.reply("Erklaere Primaerschluessel anhand von SQL-Uebung.docx mit Quelle.")
         self.search.assert_called()
