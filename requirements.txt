@@ -1,10 +1,16 @@
-agent-framework-openai>=1.10.0,<2
-agent-framework-foundry-hosting>=1.0.0a260630
-azure-ai-projects>=2.3.0,<3
-azure-core[aio]
-azure-identity
-azure-search-documents>=12.0.0
-python-dotenv
+# Exact pins: Foundry zip deploys use a remote build, so open ranges silently pull newer
+# hosting/framework releases on every deploy. Upgrade deliberately and rerun the tests.
+agent-framework-core==1.26.0
+agent-framework-openai==1.18.2
+agent-framework-foundry-hosting==1.0.0b261112
+azure-ai-agentserver-core==2.3.0
+azure-ai-agentserver-responses==2.4.0
+azure-ai-projects==2.11.0
+openai==3.60.0
+azure-core[aio]==1.41.0
+azure-identity==1.27.0
+azure-search-documents==12.1.0
+python-dotenv==1.2.4
 
 # debugpy enables local debugging of this agent with the Foundry Toolkit VS Code extension.
-debugpy
+debugpy==1.8.22

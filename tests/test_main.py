@@ -1,5 +1,6 @@
 import json
 import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -138,7 +139,7 @@ class RuntimeTests(unittest.TestCase):
             main.main()
 
         create_agent.assert_called_once_with(hosted=True)
-        host.assert_called_once_with(create_agent.return_value)
+        host.assert_called_once_with(create_agent.return_value, prepare_options=main.ignore_caller_options)
         host.return_value.run.assert_called_once_with()
 
     def test_hosted_responses_to_chat_completions_with_optional_course_context(self):
@@ -151,30 +152,52 @@ class RuntimeTests(unittest.TestCase):
             self.assertFalse(body.get("tools"))
             self.assertEqual(body["model"], "test-astra")
             requests.append(body)
-            return httpx.Response(200, json={
-                "id": "chatcmpl-test", "object": "chat.completion", "created": 1, "model": "test-astra",
-                "choices": [{"index": 0, "finish_reason": "stop",
-                             "message": {"role": "assistant", "content": next(replies)}}],
-            })
+            content = next(replies)
+            if not body.get("stream"):
+                return httpx.Response(200, json={
+                    "id": "chatcmpl-test", "object": "chat.completion", "created": 1, "model": "test-astra",
+                    "choices": [{"index": 0, "finish_reason": "stop",
+                                 "message": {"role": "assistant", "content": content}}],
+                })
+            # The hosting layer runs the agent in streaming mode even for non-streaming Responses requests.
+            chunks = [
+                {"index": 0, "delta": {"role": "assistant", "content": content}, "finish_reason": None},
+                {"index": 0, "delta": {}, "finish_reason": "stop"},
+            ]
+            sse = "".join(
+                "data: " + json.dumps({"id": "chatcmpl-test", "object": "chat.completion.chunk", "created": 1,
+                                       "model": "test-astra", "choices": [choice]}) + "\n\n"
+                for choice in chunks
+            )
+            return httpx.Response(200, text=sse + "data: [DONE]\n\n", headers={"content-type": "text/event-stream"})
 
         sdk = AsyncOpenAI(base_url="https://example.test/v1", api_key="offline",
                           http_client=httpx.AsyncClient(transport=httpx.MockTransport(completion)))
+        # Copilot/Foundry send Responses fields that Chat Completions rejects; the host must not forward them.
+        copilot_fields = {"model": "CampusGPT", "metadata": {"channel": "msteams"}, "truncation": "auto",
+                          "include": ["reasoning.encrypted_content"], "text": {"format": {"type": "text"}},
+                          "reasoning": {"effort": "low"}}
         with (
+            tempfile.TemporaryDirectory() as state_root,
             patch.dict(os.environ, {"FOUNDRY_PROJECT_ENDPOINT": "https://example.test/api/projects/test",
-                                    "AZURE_AI_MODEL_DEPLOYMENT_NAME": "test-astra"}, clear=True),
+                                    "AZURE_AI_MODEL_DEPLOYMENT_NAME": "test-astra",
+                                    "AGENTSERVER_STATE_ROOT": state_root}, clear=True),
             patch.object(main.AIProjectClient, "get_openai_client", return_value=sdk),
             patch.object(retrieval, "search_learning_materials", return_value=json.dumps({
                 "status": "ok", "results": [{"file_name": "187.pdf", "excerpt": "Example objective."}],
             })) as search,
-            TestClient(main.ResponsesHostServer(main.create_agent(hosted=True), configure_observability=None)) as http,
+            TestClient(main.ResponsesHostServer(main.create_agent(hosted=True), configure_observability=None,
+                                                prepare_options=main.ignore_caller_options)) as http,
         ):
             for prompt, answer in [("What is DNS?", "DNS resolves names."),
                                    ("Explain module 187 objectives with a source.", "See 187.pdf.")]:
-                result = http.post("/responses", json={"input": prompt, "model": "CampusGPT", "stream": False})
+                result = http.post("/responses", json={"input": prompt, "stream": False, **copilot_fields})
                 self.assertEqual(result.status_code, 200, result.text)
-                self.assertEqual(result.json()["status"], "completed")
+                self.assertEqual(result.json()["status"], "completed", result.text)
                 self.assertIn(answer, str(result.json()["output"]))
         self.assertEqual(len(requests), 3)
+        for body in requests:
+            self.assertFalse((set(copilot_fields) - {"model"}) & set(body))
         search.assert_called_once()
         self.assertTrue(any("Example objective." in str(m["content"]) and m["role"] == "user"
                             for m in requests[-1]["messages"]))

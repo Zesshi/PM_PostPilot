@@ -88,8 +88,14 @@ def create_agent(*, hosted: bool = False) -> Agent:
     )
 
 
+def ignore_caller_options(request, options: dict) -> dict:
+    # Copilot/Foundry forward Responses fields (model, metadata, include, text, truncation, ...).
+    # The host would pass them to Chat Completions, which rejects them; the agent owns its model settings.
+    return {}
+
+
 def main():
-    server = ResponsesHostServer(create_agent(hosted=True))
+    server = ResponsesHostServer(create_agent(hosted=True), prepare_options=ignore_caller_options)
     server.run()
 
 

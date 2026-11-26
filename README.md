@@ -139,6 +139,12 @@ und uebergibt begrenzte Auszuege mit Quellenangaben vor der Antwort.
 eine Kursfrage mit Suchaufruf und Quelle im veroeffentlichten Kanal testen.
 Das Aendern der Beispieldatei allein schaltet keinen laufenden Agenten um.
 
+Copilot/Teams schicken zusaetzliche Responses-Felder mit (z.B. `model`, `metadata`,
+`include`, `text`). Der Host wuerde sie an Chat Completions weiterreichen, was mit
+`server_error` scheitert; deshalb verwirft `ignore_caller_options` in [`main.py`](main.py)
+diese Optionen. Die Versionen in `requirements.txt` sind exakt gepinnt, weil der
+Remote-Build beim Deploy sonst die jeweils neuesten Pakete installiert.
+
 ### Lernhilfe statt fertiger Abgabe
 
 Allgemeine Begriffe werden weiter direkt erklaert. Bei konkreten Uebungen und

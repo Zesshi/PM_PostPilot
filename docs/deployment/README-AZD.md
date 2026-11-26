@@ -10,7 +10,15 @@ A minimal [Agent Framework](https://github.com/microsoft/agent-framework) agent 
 `OpenAIChatCompletionClient` calls the configured Astra deployment using Chat
 Completions via the authenticated Foundry project client. These are separate
 protocol boundaries; do not change the hosted protocol to Chat Completions.
+The host's `prepare_options=ignore_caller_options` hook drops caller-supplied
+Responses fields (`model`, `metadata`, `include`, `text`, `truncation`, `reasoning`, …)
+that Copilot sends. Without it the host forwards them to Chat Completions and every
+Copilot turn fails with `server_error: An internal server error occurred.`
 See [main.py](../../main.py).
+
+**Dependencies:** zip deploys use a remote build that installs `requirements.txt`
+at deploy time. Keep exact version pins so a redeploy cannot silently pull a newer
+hosting/framework release; upgrade deliberately, rerun the tests, then deploy.
 
 **Release check:** deploy the updated agent package (including its requirements,
 `course_context.py` and `assets/`) with access to the configured model and search
